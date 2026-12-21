@@ -83,4 +83,4 @@ foreach ($lnk in (Join-Path ([Environment]::GetFolderPath('Programs')) 'Hand Win
 Write-Host ""
 Write-Host "Done! Open 'Hand Windows' from the Start menu or your desktop." -ForegroundColor Green
 Write-Host "Hand control only works while its camera window is open. Press Q in that window to close it."
-Write-Host "If you move this folder, run install.ps1 again from the new place."
+Write-Host "If you move this folder, run install.bat again from the new place."
