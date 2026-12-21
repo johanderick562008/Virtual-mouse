@@ -55,7 +55,8 @@ BOX_Y = (0.27, 0.60)        # ... and to the screen height. From your recording:
                             # to ~0.22; below ~0.65 your hand starts leaving the camera view
 FILTER_MIN_CUTOFF = 1.0     # lower = steadier cursor when your hand is still
 FILTER_BETA = 0.02          # higher = less lag when you move fast
-PINCH_ON = 0.30             # thumb-index gap / hand size to start a pinch (3D, so tilt-proof)
+PINCH_ON = 0.30             # thumb-index gap / hand size to start a pinch (3D, so tilt-proof). Higher
+                            # turns your quick taps into holds, so light taps are left to the tap detector
 PINCH_OFF = 0.50            # ... and to end it
 PINCH_INDEX_REACH = 0.60    # index tip-to-knuckle / hand size: your pinch measured 0.73-0.78, a hand
                             # closing into a fist never above 0.56, so below this it isn't a pinch
@@ -92,7 +93,11 @@ TAP_RISE = 0.06             # tap ends when the gap opens this much again ...
 TAP_OPEN = 0.42             # ... and is back above this (jitter inside a long pinch never ends it)
 TAP_REACH = 0.53            # index must stay out (not curled into a fist); your taps 0.57-0.79
 TAP_INDEX_MIN = 0.90        # index tip-to-wrist / middle-joint-to-wrist: lower = index curling (hand closing)
-TAP_GAP_S = 0.25            # minimum time between two taps (stops one tap counting twice)
+TAP_GAP_S = 0.14            # minimum time between two taps (stops one tap counting twice); your fastest
+                            # double pinches were 0.16-0.19 s apart
+DOUBLE_TAP_PX = 90          # two pinch clicks within Windows' double-click time and this close on screen
+                            # land on the same pixel, so Windows sees a real double click (your hand drifted
+                            # 61-73 px between quick double pinches; separate clicks were 400+ px apart)
 SWIPE_WINDOW_S = 0.30
 SWIPE_MIN_DIST = 0.20       # fraction of the camera image a swipe must travel
 SWIPE_COOLDOWN_S = 1.0
@@ -690,6 +695,23 @@ def run(camera):
     anchor = None                          # where the current gesture began (before drift)
     scroll_acc, last_frame = 0.0, time.time()
     tap_cooldown = 0.0                     # time before which a pinch may not press and hold
+    last_click = (-9.0, (0, 0))            # time and place of the last pinch click
+    fallback_span = (-9.0, -9.0)           # time span of the last pinch clicked without the tap detector
+    try:
+        double_click_s = ctypes.windll.user32.GetDoubleClickTime() / 1000.0   # Windows setting (usually 0.5 s)
+    except Exception:
+        double_click_s = 0.5
+
+    def left_click(at):
+        nonlocal status, last_click
+        t = time.time()
+        # second pinch soon after the first, near the same spot: click exactly where the first one
+        # was, so Windows sees a double click (it only allows a few pixels of movement)
+        if t - last_click[0] < double_click_s and math.dist(at, last_click[1]) < DOUBLE_TAP_PX:
+            at = last_click[1]
+        safe(click, *at, "left")
+        last_click = (t, tuple(at))
+        status = "Left click"
     last_thumb = 0.0                       # last time a thumbs up/down was seen
 
     def cursor_before(t, fallback):
@@ -867,11 +889,11 @@ def run(camera):
             # --- quick pinch (tap) = left click, found by the tap detector (works for very fast taps) ---
             tap_start = tapper.update(now, feat)
             if tap_start is not None and resize is None and not zooming and not pinch_was_zoom \
-                    and not (pinch is not None and pinch["down"]):
+                    and not (pinch is not None and pinch["down"]) \
+                    and not (fallback_span[0] <= tap_start <= fallback_span[1]):   # that pinch already clicked
                 at = (pinch["at"] if pinch is not None
                       else cursor_before(tap_start - SETTLE_S, cursor))  # where you pointed before tapping
-                safe(click, *at, "left")
-                status = "Left click"
+                left_click(at)
                 tap_cooldown = now + 0.3      # the pinch is ending: don't also press-and-hold it
                 if pinch is not None:
                     pinch["tapped"] = True
@@ -913,6 +935,13 @@ def run(camera):
                 if pinch is not None and pinch["down"]:
                     safe(mouse_up)
                     status = "Released" if pinch["drag"] else "Left click"
+                elif pinch is not None and not pinch["tapped"] and not pinch_was_zoom \
+                        and raw != "fist" and feat["index_reach"] > TAP_REACH and feat["index"] > TAP_INDEX_MIN:
+                    # a firm pinch, too short to hold, that the tap detector didn't take (e.g. it
+                    # opened slowly): still a click, where you pinched. Not if the hand is closing
+                    # into a fist (index curling in)
+                    left_click(pinch["at"])
+                    fallback_span = (pinch["t"] - 0.3, now + 0.3)   # the tap detector may still report it
                 pinch, pinch_was_zoom = None, False
 
             # --- clicks: fire once per gesture, re-armed by an open hand or pointing ---
