@@ -1,5 +1,6 @@
 """
-Hand Windows - control Windows with hand gestures through the webcam (Vision Pro style).
+Hand Windows - control your computer with hand gestures through the webcam (Vision Pro style).
+Windows, Mac and Linux: the gestures are the same everywhere (see control_*.py for each system).
 
 Gestures (palm facing the camera):
   Open hand or point (index up) -> move the cursor (follows the centre of your palm)
@@ -31,7 +32,6 @@ Run:  python hand_windows.py              normal
 """
 
 import argparse
-import ctypes
 import math
 import os
 import sys
@@ -41,11 +41,23 @@ from collections import deque
 
 import cv2
 import mediapipe as mp
-import win32api
-import win32con
-import win32gui
 from mediapipe.tasks.python import BaseOptions
 from mediapipe.tasks.python import vision
+
+# mouse, keys and window control are different on each system; the gestures are the same everywhere
+if sys.platform == "win32":
+    import control_windows as control
+elif sys.platform == "darwin":
+    import control_mac as control
+else:
+    import control_linux as control
+CONTROL_FUNCTIONS = ("app_init", "back_forward", "camera_backends", "click", "desktop", "double_click_time",
+                     "find_own_window", "get_rect", "left_button_held", "maximize", "media_key", "message_box",
+                     "minimize", "mouse_down", "mouse_move", "mouse_up", "restore_if_maximized", "scroll",
+                     "set_cursor", "set_rect", "set_window_icon", "setup", "single_instance", "title_of",
+                     "window_at", "work_area")
+for _name in CONTROL_FUNCTIONS:     # app_init(), click(), window_at()... used below come from the system's file
+    globals()[_name] = getattr(control, _name)
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 MODEL_PATH = os.path.join(HERE, "hand_landmarker.task")
@@ -140,7 +152,6 @@ LABELS = {"open": "OPEN", "point": "POINT", "pinch": "PINCH", "peace": "SCROLL D
           "thumb_up": "SCROLL UP", "thumb_down": "...", "pinky": "MAXIMIZE", "media": "MEDIA"}
 SCROLL_POSES = {"thumb_up": 1, "peace": -1}   # thumbs up = scroll up, peace sign = scroll down
 # thumbs down is still recognised (so it never counts as a fist), but does nothing
-IGNORED_CLASSES = {"Progman", "WorkerW", "Shell_TrayWnd", "Shell_SecondaryTrayWnd"}
 
 
 # ---- geometry & gesture reading -------------------------------------------
@@ -346,16 +357,6 @@ def pinch_point(lm):
     return ((lm[THUMB_TIP].x + lm[INDEX_TIP].x) / 2, (lm[THUMB_TIP].y + lm[INDEX_TIP].y) / 2)
 
 
-def desktop():
-    """(left, top, width, height) of the whole desktop: every monitor together."""
-    m = win32api.GetSystemMetrics
-    w, h = m(78), m(79)                     # SM_CXVIRTUALSCREEN, SM_CYVIRTUALSCREEN
-    if w <= 0 or h <= 0:
-        return 0, 0, m(0), m(1)             # main screen only
-    return m(76), m(77), w, h               # SM_XVIRTUALSCREEN, SM_YVIRTUALSCREEN (negative if a monitor
-                                            # is left of / above the main one)
-
-
 def to_screen(nx, ny):
     """Camera position -> desktop pixel. With several monitors the box covers all of them."""
     l, t, sw, sh = desktop()
@@ -364,27 +365,7 @@ def to_screen(nx, ny):
     return l + min(max(x, 0.0), 1.0) * (sw - 1), t + min(max(y, 0.0), 1.0) * (sh - 1)
 
 
-# ---- Windows actions --------------------------------------------------------
-def window_at(x, y, own_hwnd):
-    hwnd = win32gui.WindowFromPoint((x, y))
-    if not hwnd:
-        return None
-    hwnd = win32gui.GetAncestor(hwnd, win32con.GA_ROOT)
-    if not hwnd or hwnd == own_hwnd or win32gui.GetClassName(hwnd) in IGNORED_CLASSES:
-        return None
-    return hwnd
-
-
-def restore_if_maximized(hwnd):
-    if win32gui.GetWindowPlacement(hwnd)[1] == win32con.SW_SHOWMAXIMIZED:
-        win32gui.ShowWindow(hwnd, win32con.SW_RESTORE)
-
-
-def work_area(hwnd):
-    mon = win32api.MonitorFromWindow(hwnd, win32con.MONITOR_DEFAULTTONEAREST)
-    return win32api.GetMonitorInfo(mon)["Work"]  # (l, t, r, b) without the taskbar
-
-
+# ---- window actions (the system-specific parts are in control_*.py) ----------
 def resized_rect(rect, scale, work):
     """Scale a window rect around its centre, kept inside the work area. Returns (x, y, w, h, full)."""
     l, t, r, b = rect
@@ -402,60 +383,7 @@ def snap(hwnd, side):
     l, t, r, b = work_area(hwnd)
     half = (r - l) // 2
     x = l if side == "left" else l + half
-    win32gui.SetWindowPos(hwnd, None, x, t, half, b - t, win32con.SWP_NOZORDER | win32con.SWP_NOACTIVATE)
-
-
-def click(x, y, button="left", double=False):
-    win32api.SetCursorPos((x, y))
-    if button == "right":
-        down, up = win32con.MOUSEEVENTF_RIGHTDOWN, win32con.MOUSEEVENTF_RIGHTUP
-    else:
-        down, up = win32con.MOUSEEVENTF_LEFTDOWN, win32con.MOUSEEVENTF_LEFTUP
-    for n in range(2 if double else 1):
-        if n:
-            time.sleep(0.05)
-        win32api.mouse_event(down, 0, 0, 0, 0)
-        win32api.mouse_event(up, 0, 0, 0, 0)
-
-
-def mouse_down(x, y):
-    win32api.SetCursorPos((x, y))
-    win32api.mouse_event(win32con.MOUSEEVENTF_LEFTDOWN, 0, 0, 0, 0)
-
-
-def mouse_move(x, y):
-    """Real mouse-move input (absolute, over every monitor), so drags work in every app."""
-    l, t, sw, sh = desktop()
-    win32api.mouse_event(win32con.MOUSEEVENTF_MOVE | win32con.MOUSEEVENTF_ABSOLUTE | MOUSEEVENTF_VIRTUALDESK,
-                         int((x - l) * 65535 / max(sw - 1, 1)), int((y - t) * 65535 / max(sh - 1, 1)), 0, 0)
-
-
-def mouse_up():
-    win32api.mouse_event(win32con.MOUSEEVENTF_LEFTUP, 0, 0, 0, 0)
-
-
-def scroll(amount):
-    """Mouse wheel on the window under the cursor. amount > 0 scrolls up (120 = one notch)."""
-    win32api.mouse_event(win32con.MOUSEEVENTF_WHEEL, 0, 0, int(amount), 0)
-
-
-MOUSEEVENTF_VIRTUALDESK = 0x4000
-MOUSEEVENTF_XDOWN, MOUSEEVENTF_XUP, XBUTTON1, XBUTTON2 = 0x0080, 0x0100, 1, 2
-VK_VOLUME_DOWN, VK_VOLUME_UP = 0xAE, 0xAF
-VK_MEDIA_NEXT, VK_MEDIA_PREV, VK_MEDIA_PLAY_PAUSE = 0xB0, 0xB1, 0xB3
-
-
-def back_forward(forward):
-    """Mouse side button (back / forward) on the window under the cursor: browsers, File Explorer..."""
-    button = XBUTTON2 if forward else XBUTTON1
-    win32api.mouse_event(MOUSEEVENTF_XDOWN, 0, 0, button, 0)
-    win32api.mouse_event(MOUSEEVENTF_XUP, 0, 0, button, 0)
-
-
-def media_key(vk):
-    """Press a keyboard media key (volume, play / pause, next, previous): works in any app."""
-    win32api.keybd_event(vk, 0, win32con.KEYEVENTF_EXTENDEDKEY, 0)
-    win32api.keybd_event(vk, 0, win32con.KEYEVENTF_EXTENDEDKEY | win32con.KEYEVENTF_KEYUP, 0)
+    set_rect(hwnd, x, t, half, b - t)
 
 
 def safe(fn, *args):
@@ -465,29 +393,33 @@ def safe(fn, *args):
         print(f"  (skipped: {e})")
 
 
-def title_of(hwnd):
-    try:
-        return win32gui.GetWindowText(hwnd)[:40] or "(untitled)"
-    except Exception:
-        return "?"
-
-
 # ---- camera & model ---------------------------------------------------------
+CAMERA_HINT = ("\n\nOn a Mac, allow the camera: System Settings > Privacy & Security > Camera > turn on Terminal."
+               if sys.platform == "darwin" else "")
+
+
+def keep_on_top(title):
+    try:
+        cv2.setWindowProperty(title, cv2.WND_PROP_TOPMOST, 1)
+    except cv2.error:
+        pass      # not every Linux desktop supports it
+
+
 class Camera:
     """Reads frames on a background thread so we always process the newest one."""
 
     def __init__(self, index):
-        # Media Foundation gives this webcam a steady 30 fps; DirectShow only managed ~19 fps
-        # (adds ~20 ms delay per frame). DirectShow is kept as a fallback.
+        # Windows: Media Foundation gives a steady 30 fps (DirectShow only ~19 fps, kept as a fallback).
+        # Mac: AVFoundation. Linux: V4L2. Then whatever OpenCV picks.
         self.cap = None
-        for backend in (cv2.CAP_MSMF, cv2.CAP_DSHOW):
+        for backend in camera_backends() + [cv2.CAP_ANY]:
             cap = cv2.VideoCapture(index, backend)
             if cap.isOpened():
                 self.cap = cap
                 break
             cap.release()
         if self.cap is None:
-            sys.exit(f"Could not open camera {index}. Try --camera 1, or close apps using the webcam.")
+            sys.exit(f"Could not open camera {index}. Try --camera 1, or close apps using the webcam.{CAMERA_HINT}")
         self.cap.set(cv2.CAP_PROP_FOURCC, cv2.VideoWriter_fourcc(*"MJPG"))
         self.cap.set(cv2.CAP_PROP_FRAME_WIDTH, CAM_W)
         self.cap.set(cv2.CAP_PROP_FRAME_HEIGHT, CAM_H)
@@ -643,7 +575,7 @@ def record(camera, out_path, poses=RECORD_POSES, hold_s=3.0, skip_s=1.0, report=
     title = "Hand Windows - recording your gestures (Q to stop)"
     cv2.namedWindow(title, cv2.WINDOW_NORMAL)
     cv2.resizeWindow(title, 800, 600)
-    cv2.setWindowProperty(title, cv2.WND_PROP_TOPMOST, 1)
+    keep_on_top(title)
     samples, fid, stop = [], 0, False
     t_start = time.time()
     for n, pose in enumerate(poses):
@@ -725,14 +657,16 @@ def check_samples(path):
 
 # ---- main loop --------------------------------------------------------------
 def run(camera):
-    ctypes.windll.shcore.SetProcessDpiAwareness(2)  # real pixel coordinates on scaled displays
+    problem = setup()     # e.g. real pixel coordinates on scaled displays; Mac / Linux permission checks
+    if problem:
+        sys.exit(problem)
     cam = Camera(camera)
     detect_one = Detector(1)   # fast: used most of the time
     detect_two = Detector(2)   # slower: only while pinching, to find a second hand for zoom
 
     cv2.namedWindow(PREVIEW_TITLE, cv2.WINDOW_NORMAL)
     cv2.resizeWindow(PREVIEW_TITLE, 400, 300)
-    cv2.setWindowProperty(PREVIEW_TITLE, cv2.WND_PROP_TOPMOST, 1)
+    keep_on_top(PREVIEW_TITLE)
     own_hwnd = None
 
     reader, reader2 = HandReader(), HandReader()
@@ -752,10 +686,7 @@ def run(camera):
     tap_cooldown = 0.0                     # time before which a pinch may not press and hold
     last_click = (-9.0, (0, 0))            # time and place of the last pinch click
     fallback_span = (-9.0, -9.0)           # time span of the last pinch clicked without the tap detector
-    try:
-        double_click_s = ctypes.windll.user32.GetDoubleClickTime() / 1000.0   # Windows setting (usually 0.5 s)
-    except Exception:
-        double_click_s = 0.5
+    double_click_s = double_click_time()   # the system's setting (usually 0.4-0.5 s)
 
     def left_click(at):
         nonlocal status, last_click
@@ -814,7 +745,8 @@ def run(camera):
                 # opened but never sent a picture: usually another app (Zoom, Teams, Camera...) has it
                 cam.stop()
                 sys.exit("The camera isn't sending any picture.\n\nClose other apps that use the webcam "
-                         "(Zoom, Teams, Camera...), check the camera's privacy shutter, then open Hand Windows again.")
+                         "(Zoom, Teams, Camera...), check the camera's privacy shutter, then open Hand Windows again."
+                         + CAMERA_HINT)
             continue
         frame = cv2.flip(frame, 1)
         now = time.time()
@@ -823,9 +755,9 @@ def run(camera):
         if now - fps_t >= 1:
             fps, fps_n, fps_t = fps_n / (now - fps_t), 0, now
         if own_hwnd is None:
-            own_hwnd = win32gui.FindWindow(None, PREVIEW_TITLE) or None
+            own_hwnd = find_own_window(PREVIEW_TITLE)
             if own_hwnd:
-                set_window_icon(own_hwnd)
+                set_window_icon(own_hwnd, ICON_PATH)
 
         # two-hand detection (slower) only while pinching without the mouse button held:
         # a drag can't turn into a two-hand resize, so dragging gets the faster one-hand detector
@@ -878,7 +810,7 @@ def run(camera):
                 anchor = cursor_before(now - SETTLE_S, cursor)
                 if raw not in CURSOR_POSES:
                     cursor = anchor
-                    win32api.SetCursorPos(cursor)
+                    set_cursor(*cursor)
             elif raw in ("open", "point"):
                 anchor = None
             cx, cy = cursor
@@ -902,7 +834,7 @@ def run(camera):
                     if target:
                         safe(restore_if_maximized, target)
                         try:
-                            resize.update(hwnd=target, rect=win32gui.GetWindowRect(target),
+                            resize.update(hwnd=target, rect=get_rect(target),
                                           work=work_area(target), gap0=None)
                             gap_filter.reset()
                             status = f"Resizing: {title_of(target)}"
@@ -917,8 +849,7 @@ def run(camera):
                         resize["gap0"] = max(gap, 1.0)
                     scale = max(gap / resize["gap0"], RESIZE_MIN_SCALE)
                     x, y, ww, hh, full = resized_rect(resize["rect"], scale, resize["work"])
-                    safe(win32gui.SetWindowPos, resize["hwnd"], None, x, y, ww, hh,
-                         win32con.SWP_NOZORDER | win32con.SWP_NOACTIVATE)
+                    safe(set_rect, resize["hwnd"], x, y, ww, hh)
                     resize["scale"], resize["full"] = scale, full
                     if scale < MINIMIZE_SCALE:
                         status = "Release to MINIMIZE"
@@ -931,15 +862,13 @@ def run(camera):
                 hwnd = resize["hwnd"]
                 if hwnd and resize["scale"] < MINIMIZE_SCALE:
                     l, t, r, b = resize["rect"]   # put the old size back first, so restoring looks normal
-                    safe(win32gui.SetWindowPos, hwnd, None, l, t, r - l, b - t,
-                         win32con.SWP_NOZORDER | win32con.SWP_NOACTIVATE)
-                    safe(win32gui.ShowWindow, hwnd, win32con.SW_MINIMIZE)
+                    safe(set_rect, hwnd, l, t, r - l, b - t)
+                    safe(minimize, hwnd)
                     status = f"Minimized: {title_of(hwnd)}"
                 elif hwnd and resize["full"]:
                     l, t, r, b = resize["rect"]
-                    safe(win32gui.SetWindowPos, hwnd, None, l, t, r - l, b - t,
-                         win32con.SWP_NOZORDER | win32con.SWP_NOACTIVATE)
-                    safe(win32gui.ShowWindow, hwnd, win32con.SW_MAXIMIZE)
+                    safe(set_rect, hwnd, l, t, r - l, b - t)
+                    safe(maximize, hwnd)
                     status = f"Maximized: {title_of(hwnd)}"
                 elif hwnd:
                     status = f"Resized to {resize['scale'] * 100:.0f}%"
@@ -1012,7 +941,7 @@ def run(camera):
             if stable == "pinky" and raw == stable and held >= MAXIMIZE_HOLD_S and click_armed:
                 target = window_at(cx, cy, own_hwnd)
                 if target:
-                    safe(win32gui.ShowWindow, target, win32con.SW_MAXIMIZE)
+                    safe(maximize, target)
                     status = f"Maximized: {title_of(target)}"
                 else:
                     status = "Nothing to maximize here"
@@ -1030,7 +959,7 @@ def run(camera):
                     status = "Media: up/down = volume, left/right = track, let go = play/pause"
                 dx, dy = center[0] - media["c0"][0], center[1] - media["c0"][1]
                 if not media["used"] and abs(dx) > MEDIA_TRACK_DIST and abs(dx) > 1.5 * abs(dy) and not media["vol"]:
-                    safe(media_key, VK_MEDIA_NEXT if dx > 0 else VK_MEDIA_PREV)
+                    safe(media_key, "next" if dx > 0 else "previous")
                     media["used"] = True
                     status = "Next track" if dx > 0 else "Previous track"
                 elif not media["used"]:
@@ -1038,7 +967,7 @@ def run(camera):
                     need = MEDIA_VOL_STEP if media["vol"] else MEDIA_DEADZONE
                     while abs(move) >= need:
                         up = move > 0
-                        safe(media_key, VK_VOLUME_UP if up else VK_VOLUME_DOWN)
+                        safe(media_key, "volume_up" if up else "volume_down")
                         media["ref"] -= need if up else -need
                         media["vol"] = True
                         status = "Volume up" if up else "Volume down"
@@ -1046,7 +975,7 @@ def run(camera):
             elif media is not None:
                 # sign ended: if it was held still (no volume / track change), it was play / pause
                 if not media["used"] and not media["vol"] and now - media["t"] >= MEDIA_HOLD_S:
-                    safe(media_key, VK_MEDIA_PLAY_PAUSE)
+                    safe(media_key, "play_pause")
                     status = "Play / pause"
                 media = None
                 click_armed = False    # tucking the thumb in after it (= rock sign) is not a right click
@@ -1101,7 +1030,7 @@ def run(camera):
                     if left <= 0:
                         target = window_at(cx, cy, own_hwnd)
                         if target:
-                            safe(win32gui.ShowWindow, target, win32con.SW_MINIMIZE)
+                            safe(minimize, target)
                             status = f"Minimized: {title_of(target)}"
                         else:
                             status = "Nothing to minimize here"
@@ -1128,7 +1057,7 @@ def run(camera):
                         target = window_at(history[0][3], history[0][4], own_hwnd)  # where the swipe began
                         if target:
                             if action == "up":
-                                safe(win32gui.ShowWindow, target, win32con.SW_MAXIMIZE)
+                                safe(maximize, target)
                                 status = f"Maximized: {title_of(target)}"
                             else:
                                 safe(snap, target, action)
@@ -1142,9 +1071,9 @@ def run(camera):
                 if pinch is not None and pinch["drag"]:
                     pass                                   # mouse_move above places it
                 elif pinch is not None or raw == "pinch":
-                    win32api.SetCursorPos(pinch["at"] if pinch else (anchor or (cx, cy)))  # hold still
+                    set_cursor(*(pinch["at"] if pinch else (anchor or (cx, cy))))  # hold still
                 elif raw in CURSOR_POSES:
-                    win32api.SetCursorPos((cx, cy))
+                    set_cursor(cx, cy)
 
             label = "RESIZE" if zooming else LABELS.get(stable, "...")
             cv2.circle(frame, (int(center[0] * w), int(center[1] * h)), 8, (0, 255, 255), -1)
@@ -1181,42 +1110,12 @@ def run(camera):
 
 
 # ---- app helpers -------------------------------------------------------------
-APP_ID = "HandWindows.GestureControl"
 ICON_PATH = os.path.join(HERE, "hand_windows.ico")
 LOG_PATH = os.path.join(HERE, "hand_windows.log")
 
 
-def set_window_icon(hwnd):
-    """Give the preview window the app icon (title bar and taskbar)."""
-    if not os.path.exists(ICON_PATH):
-        return
-    try:
-        for size, which in ((16, win32con.ICON_SMALL), (32, win32con.ICON_BIG)):
-            icon = win32gui.LoadImage(0, ICON_PATH, win32con.IMAGE_ICON, size, size, win32con.LR_LOADFROMFILE)
-            win32gui.SendMessage(hwnd, win32con.WM_SETICON, which, icon)
-    except Exception:
-        pass
-
-
-def message_box(text, error=False):
-    flags = win32con.MB_OK | (win32con.MB_ICONERROR if error else win32con.MB_ICONINFORMATION)
-    win32api.MessageBox(0, text, "Hand Windows", flags | win32con.MB_SETFOREGROUND)
-
-
-def single_instance():
-    """True if no other copy of the app is running (two copies would fight over the camera)."""
-    import win32event
-    import winerror
-    global _MUTEX
-    _MUTEX = win32event.CreateMutex(None, False, "Local\\HandWindowsGestureControl")
-    return win32api.GetLastError() != winerror.ERROR_ALREADY_EXISTS
-
-
 def main_app(camera):
-    try:
-        ctypes.windll.shell32.SetCurrentProcessExplicitAppUserModelID(APP_ID)  # own taskbar entry
-    except Exception:
-        pass
+    app_init()      # Windows: own taskbar entry
     if not single_instance():
         message_box("Hand Windows is already running.\n\nLook for the camera preview window "
                     "(press Q in it to quit).")
@@ -1234,8 +1133,11 @@ def main_app(camera):
                     error=True)
     finally:
         # make sure the left mouse button is never left stuck down
-        if win32api.GetAsyncKeyState(win32con.VK_LBUTTON) & 0x8000:
-            mouse_up()
+        try:
+            if left_button_held():
+                mouse_up()
+        except Exception:
+            pass
 
 
 if __name__ == "__main__":

@@ -1,4 +1,4 @@
-# downloaded by install.ps1 (checked against a SHA-256 fingerprint)
+# downloaded by install.ps1 / install.sh (checked against a SHA-256 fingerprint)
 hand_landmarker.task
 
 # your own gesture recordings (hand-point numbers of your hand) - kept on your PC only
@@ -11,3 +11,8 @@ hand_windows.log
 err.txt
 __pycache__/
 *.pyc
+
+# Mac / Linux: private library folder and launcher made by install.sh
+.venv/
+hand-windows
+*.download

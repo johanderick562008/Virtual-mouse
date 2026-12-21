@@ -1,0 +1,4 @@
+# shell scripts must keep Unix line endings to run on Mac / Linux; batch files keep Windows ones
+*.sh text eol=lf
+*.bat text eol=crlf
+*.ps1 text eol=crlf

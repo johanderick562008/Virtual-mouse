@@ -1,64 +1,90 @@
 # ✋ Hand Windows
 
-**Control your Windows PC with hand gestures through your webcam, inspired by Apple Vision Pro.**
+**Control your computer with hand gestures through your webcam, inspired by Apple Vision Pro. Windows, Mac and Linux.**
+
+> 🧪 **This is the `mac-linux` branch:** it adds **Mac and Linux** support (experimental) and one-line installs. The Windows app here is the same as on `main`. See [Which computers work](#-which-computers-work).
 
 Move the cursor with your open hand, pinch to click, pinch and move to drag windows, scroll with a thumbs up or a peace sign, swipe the peace sign to go back or forward, control music and volume with the 🤟 sign, make a fist to minimize, and pinch with both hands to resize a window. Works across all your monitors. No extra hardware is needed: any normal laptop webcam works.
 
-- 🔒 **Private:** everything runs on your own PC. No internet connection, no account, no images saved. See [Privacy & security](#-privacy--security).
+- 🔒 **Private:** everything runs on your own computer. No internet connection, no account, no images saved. See [Privacy & security](#-privacy--security).
 - ▶️ **Only when you want it:** hand control only works while the app is open. Close it, and the webcam turns off and nothing keeps running.
 - 🖐️ **Tuned on real hands:** the gesture limits were tuned on recordings of real hands, including fast "tap" pinches, slow pinches, drags, and gestures with the palm or the back of the hand towards the camera.
 
 ---
 
-## 📥 Install (copy, paste, done)
+## 📥 Install (one line, copy and paste)
 
-**You need:** Windows 10 or 11, a webcam, and **Python 3.9–3.12** (3.12 recommended).
+You need a **webcam**. The installer gets everything else (Python, libraries, the hand-tracking model).
 
-**1. Install Python** (skip this if you already have it). Open **PowerShell** (press `Win`, type *PowerShell*, press Enter), paste this and press Enter:
+### 🪟 Windows 10 / 11
 
-```powershell
-winget install -e --id Python.Python.3.12
-```
-
-Then **close PowerShell and open it again**.
-
-**2. Download and install Hand Windows.** Paste this whole line into PowerShell and press Enter:
-
-```powershell
-cd $HOME; Invoke-WebRequest https://github.com/johanderick562008/Hand-gesture/archive/refs/heads/main.zip -OutFile Hand-gesture.zip; Expand-Archive Hand-gesture.zip -DestinationPath . -Force; Remove-Item Hand-gesture.zip; cd Hand-gesture-main; powershell -ExecutionPolicy Bypass -File .\install.ps1
-```
-
-<details>
-<summary>Prefer Command Prompt (cmd), or use git?</summary>
-
-**Command Prompt:** paste this one line:
+Open **Command Prompt**: press `Win`, type **cmd**, press Enter. Paste this line and press Enter:
 
 ```bat
-cd /d %USERPROFILE% && powershell -NoProfile -Command "Invoke-WebRequest https://github.com/johanderick562008/Hand-gesture/archive/refs/heads/main.zip -OutFile Hand-gesture.zip; Expand-Archive Hand-gesture.zip -DestinationPath . -Force; Remove-Item Hand-gesture.zip" && cd Hand-gesture-main && powershell -ExecutionPolicy Bypass -File install.ps1
+cd /d %USERPROFILE% && curl -L -o Hand-gesture.zip https://github.com/johanderick562008/Hand-gesture/archive/refs/heads/mac-linux.zip && tar -xf Hand-gesture.zip && del Hand-gesture.zip && cd Hand-gesture-mac-linux && install.bat
 ```
 
-**git:**
+Then open **Hand Windows** from the Start menu or the desktop icon.
 
-```powershell
-git clone https://github.com/johanderick562008/Hand-gesture.git; cd Hand-gesture; powershell -ExecutionPolicy Bypass -File .\install.ps1
+### 🍎 Mac (Apple Silicon: M1, M2, M3, M4…)
+
+Open **Terminal** (press `Cmd + Space`, type **Terminal**, press Enter). Paste this line and press Enter:
+
+```bash
+cd ~ && curl -L https://github.com/johanderick562008/Hand-gesture/archive/refs/heads/mac-linux.tar.gz | tar -xz && cd Hand-gesture-mac-linux && bash install.sh
 ```
+
+Then double-click **Hand Windows** on your desktop. The first time, macOS asks to let **Terminal** use the **camera** and **control your computer** (Accessibility): allow both, then start it again.
+
+### 🐧 Linux (Ubuntu, Debian, Fedora, Mint, Arch…, 64-bit)
+
+Open a **terminal** (`Ctrl + Alt + T` on Ubuntu). Paste this line and press Enter. It asks for your password once, to install a few system packages:
+
+```bash
+cd ~ && curl -L https://github.com/johanderick562008/Hand-gesture/archive/refs/heads/mac-linux.tar.gz | tar -xz && cd Hand-gesture-mac-linux && bash install.sh
+```
+
+Then open **Hand Windows** from your app menu or desktop. **Ubuntu / Fedora users:** pick the **"Xorg"** session at the login screen (see [Which computers work](#-which-computers-work)).
+
+<details>
+<summary>What the installers do (read them first if you like)</summary>
+
+**Windows** ([`install.bat`](install.bat) → [`install.ps1`](install.ps1)), for your user only, no administrator rights:
+1. **Python:** finds Python 3.9–3.12. If there is none, installs **Python 3.12 for your user** (python.org's official package, through Windows' `winget`).
+2. **Libraries:** installs the libraries in [`requirements.txt`](requirements.txt): MediaPipe, OpenCV and pywin32.
+3. **Model:** downloads Google's hand-tracking model from Google's official server and **checks its SHA-256 fingerprint**. If it doesn't match exactly, it refuses to use it.
+4. **Shortcuts:** adds **Hand Windows** to your Start menu and desktop.
+
+`curl` and `tar` come with Windows 10 and 11. `-ExecutionPolicy Bypass` (inside `install.bat`) only applies to that one installer run and doesn't change your PC's settings.
+
+**Mac / Linux** ([`install.sh`](install.sh)):
+1. **Checks your computer:** Apple Silicon Mac or 64-bit Intel/AMD Linux.
+2. **Linux only:** installs Python, `venv` and the OpenGL / GLib libraries OpenCV needs, with your package manager (`apt`, `dnf`, `pacman` or `zypper`). This is the only step that uses `sudo`.
+3. **Python:** finds Python 3.9 or newer. On a Mac without it, installs Python 3.12 with Homebrew, or tells you where to get it.
+4. **Libraries:** installs [`requirements.txt`](requirements.txt) into a private folder (`.venv`) inside the app folder, so nothing else on your computer changes.
+5. **Model:** the same verified download as on Windows.
+6. **Launcher:** Mac: **Hand Windows** on your desktop. Linux: **Hand Windows** in your app menu and on your desktop.
+
+**With git:** `git clone -b mac-linux https://github.com/johanderick562008/Hand-gesture.git`, then run `install.bat` (Windows) or `bash install.sh` (Mac / Linux) in that folder.
 </details>
 
-**What the installer does** (you can read it first: [`install.ps1`](install.ps1)):
-1. **Python:** finds Python 3.9–3.12.
-2. **Libraries:** installs the libraries in [`requirements.txt`](requirements.txt) for your Windows user only, with no administrator rights: MediaPipe, OpenCV and pywin32.
-3. **Model:** downloads Google's MediaPipe hand-tracking model from Google's official server and **checks its SHA-256 fingerprint**. If the file doesn't match exactly, it refuses to use it.
-4. **Shortcuts:** adds **Hand Windows** shortcuts to your Start menu and desktop.
+### 🖥️ Which computers work
 
-`-ExecutionPolicy Bypass` only applies to this one installer run. It does not change your PC's settings.
+| | Status | Notes |
+|---|---|---|
+| **Windows 10 / 11** | ✅ Tested | Everything works |
+| **Mac, Apple Silicon** | 🧪 Experimental, not yet tested on a real Mac | Everything is written for it: cursor, clicks, drag, scroll, media keys, back / forward (`Cmd+[` / `Cmd+]`, goes to the active app), minimize / maximize / snap / resize through Accessibility. Needs the camera and Accessibility permissions for Terminal |
+| **Mac, Intel** | ❌ | Google's hand-tracking library (MediaPipe) no longer supports Intel Macs |
+| **Linux, Xorg / X11** | 🧪 Experimental | Tested on a virtual X11 desktop with a real window manager: cursor, clicks, drag, scroll, back / forward, media keys, move / resize / snap / maximize / minimize all pass. Not yet tested with a real webcam on a Linux PC |
+| **Linux, Wayland** | ⚠️ Log in with Xorg | Wayland (the default on new Ubuntu and Fedora) doesn't let any app move the mouse or other windows. On the login screen click your name, then the ⚙️ gear, pick **"Ubuntu on Xorg"** (or "GNOME on Xorg" / "Plasma (X11)"), and log in |
 
-**3. Start it:** open **Hand Windows** from the Start menu or the desktop icon.
+Tried it on a Mac or Linux? Please [open an issue](https://github.com/johanderick562008/Hand-gesture/issues) and say what worked and what didn't.
 
 ---
 
 ## 🚀 Using it
 
-1. Open **Hand Windows**. A small camera window appears and stays on top.
+1. Open **Hand Windows**. A small camera window appears and stays on top (on some Linux desktops it may not stay on top).
 2. Sit about an arm's length from the webcam, with **good light on your hand** and your **palm facing the camera**.
 3. The grey box in the camera window is the area that maps to your screen. The yellow dot is the centre of your palm, and it moves the cursor.
 4. The camera window shows which gesture it sees (for example **PINCH** or **SCROLL UP**) and what it did (for example **Left click**).
@@ -118,7 +144,7 @@ The cursor stays exactly where you pinched until your hand clearly moves. So a s
 | ✌️⬅️ **Peace sign, quick swipe left** | **Back** (browser, File Explorer, Settings…) |
 | ✌️➡️ **Peace sign, quick swipe right** | **Forward** |
 
-It acts on the window under the cursor, like the back / forward side buttons on a mouse.
+It acts on the window under the cursor, like the back / forward side buttons on a mouse. On a Mac it presses `Cmd+[` / `Cmd+]` in the active app.
 
 ### Music and volume
 Make the 🤟 **media sign**: **thumb, index and pinky out**, middle and ring folded. Then:
@@ -149,12 +175,13 @@ Hand Windows was checked for privacy and security before release. What it does a
 
 | | |
 |---|---|
-| 📷 **Camera images stay on your PC** | Each frame is analysed in memory and shown only in the small camera window. **No photo or video is ever saved or sent anywhere.** |
+| 📷 **Camera images stay on your computer** | Each frame is analysed in memory and shown only in the small camera window. **No photo or video is ever saved or sent anywhere.** |
 | 🌐 **No internet use** | The app has no networking code. While it runs, it opens **zero network connections** (checked with Windows' `Get-NetTCPConnection` / `Get-NetUDPEndpoint` on the running app). Hand tracking runs offline on your CPU. The only download is the hand-tracking model during installation, from Google's official server, with its fingerprint verified. |
 | 🖥️ **Several monitors** | The grey box in the camera window covers all your screens together, so you can reach every monitor. |
 | ⏹️ **Runs only when you open it** | No background service, no auto-start with Windows, no tray program. Close the camera window (or press Q) and the app and camera stop completely. While the camera is on, Windows shows its usual camera-in-use indicator. |
 | 🎙️ **No microphone** | The app never uses the microphone. MediaPipe installs an audio library (`sounddevice`), but this app never opens it. |
-| 🧑‍💻 **No admin rights, no system changes** | It installs for your user only. The only changes it makes outside its folder are the two shortcuts, which `uninstall.ps1` removes. No registry edits, no drivers, no firewall changes. |
+| 🧑‍💻 **No admin rights, no system changes** | It installs for your user only. The only changes it makes outside its folder are the shortcuts / launchers, which the uninstaller removes. No registry edits, no drivers, no firewall changes. On Linux the installer uses `sudo` once, only to install Python and the graphics libraries with your package manager; the app itself never runs as administrator. |
+| 🍎 **Mac permissions** | macOS asks you to allow **Camera** and **Accessibility** (to move the mouse and windows) for Terminal. You can turn them off any time in System Settings > Privacy & Security. |
 | 🖱️ **Only mouse actions you make** | It only moves the cursor, clicks, scrolls, and moves, resizes, minimizes or maximizes windows, in response to your gestures. The only keys it ever presses are the **media keys** (volume, play / pause, next / previous track) when you make the 🤟 media sign. It never types text, never reads your screen, and never opens other apps' files. The only thing it reads from other windows is the **title** of the window it acts on, to show it in the camera window's status line (e.g. "Minimized: Notepad"), and that's never stored. It also can't control programs running as administrator (Windows blocks that). |
 | 🗂️ **What it writes to disk** | Nothing during normal use. If it crashes, it writes the error details to `hand_windows.log` in its folder. The optional calibration recordings (below) save only **numbers**: 21 hand-joint positions per frame, no images, in a local file you control. They're excluded from this repository. |
 | 🔍 **Open and readable** | The whole app is one readable Python file, [`hand_windows.py`](hand_windows.py). Libraries are pinned to tested versions in [`requirements.txt`](requirements.txt). |
@@ -164,13 +191,9 @@ Hand Windows was checked for privacy and security before release. What it does a
 
 ## 🗑️ Uninstall
 
-In the app folder, run:
+**Windows:** double-click `uninstall.bat` in the app folder (or run it from Command Prompt). It removes the shortcuts; then delete the folder. To also remove the libraries: `python -m pip uninstall mediapipe opencv-contrib-python`.
 
-```powershell
-powershell -ExecutionPolicy Bypass -File .\uninstall.ps1
-```
-
-This removes the shortcuts. Then delete the folder. To also remove the libraries: `python -m pip uninstall mediapipe opencv-contrib-python`.
+**Mac / Linux:** in the app folder run `bash uninstall.sh`. It removes the launchers and the private `.venv` library folder; then delete the folder.
 
 ---
 
@@ -185,9 +208,12 @@ This removes the shortcuts. Then delete the folder. To also remove the libraries
 | A window can't be moved or clicked | It's running as administrator (for example Task Manager or an installer). Windows blocks normal programs from controlling it on purpose. Use your normal mouse for those. Running Hand Windows itself as administrator is not recommended |
 | With several monitors the cursor feels too fast | The camera box is spread over all your screens. Move a little slower, or sit a bit further back so your hand covers more of the box |
 | `mediapipe` fails to load (*"blocked by your organization"* / Smart App Control) | Use the pinned `mediapipe==0.10.32` from `requirements.txt`. Newer builds may be blocked by Windows Smart App Control |
-| Python not found | Install it with `winget install -e --id Python.Python.3.12`, reopen PowerShell, and run the installer again |
+| Python not found (Windows) | The installer installs it with `winget`. If that's not available, install Python 3.12 from python.org (tick *Add python.exe to PATH*), reopen Command Prompt and run the install line again |
+| Mac: nothing moves, or "needs your permission" | System Settings > Privacy & Security > **Accessibility**: turn on **Terminal**. For the camera: Privacy & Security > **Camera** > Terminal. Then start Hand Windows again |
+| Linux: "Your desktop is running Wayland" | Log out, choose the **Xorg** session on the login screen (gear icon), log in again |
+| Linux: no camera found | Check it works in another app (e.g. Cheese). Try `./hand-windows --camera 1` |
 
-Check camera and model speed without controlling anything: `python hand_windows.py --selftest`.
+Check camera and model speed without controlling anything: `python hand_windows.py --selftest` (Mac / Linux: `./hand-windows --selftest` in the app folder).
 
 ---
 
@@ -195,7 +221,7 @@ Check camera and model speed without controlling anything: `python hand_windows.
 
 All settings are at the top of [`hand_windows.py`](hand_windows.py), each with a comment. You can also record your own gestures and check how well they're recognised:
 
-| Command | What it records (saved as numbers only, on your PC) |
+| Command | What it records (saved as numbers only, on your computer) |
 |---|---|
 | `python hand_windows.py --record` | Each gesture for 3 s; prints the recognition rate per gesture (`--check` re-runs the report) |
 | `python hand_windows.py --record-taps` | Quick pinches, no pinching, quick pinches while moving |
@@ -218,8 +244,10 @@ Main settings:
 
 | File | Purpose |
 |---|---|
-| `hand_windows.py` | The app |
-| `install.ps1` / `uninstall.ps1` | Install (libraries, model, shortcuts) / remove the shortcuts |
+| `hand_windows.py` | The app: camera, hand tracking and all gestures (the same on every system) |
+| `control_windows.py`, `control_mac.py`, `control_linux.py` | Mouse, keys and window control for each system |
+| `install.bat` / `uninstall.bat` (+ `.ps1`) | Windows: install (Python if needed, libraries, model, shortcuts) / remove the shortcuts |
+| `install.sh` / `uninstall.sh` | Mac and Linux: install / remove |
 | `requirements.txt` | Python libraries, pinned to tested versions |
 | `start.bat` | Run with a console window showing messages |
 | `LICENSE` | MIT License |
@@ -228,6 +256,6 @@ Main settings:
 ## 🙏 Built with
 - [MediaPipe](https://github.com/google-ai-edge/mediapipe) hand landmarker by Google (Apache 2.0)
 - [OpenCV](https://opencv.org/) for the camera
-- [pywin32](https://github.com/mhammond/pywin32) for mouse and window control
+- [pywin32](https://github.com/mhammond/pywin32) (Windows), [PyObjC](https://github.com/ronaldoussoren/pyobjc) (Mac) and [python-xlib](https://github.com/python-xlib/python-xlib) (Linux) for mouse and window control
 
 Made by **Johan Derick**. Released under the [MIT License](LICENSE): free to use, change and share, as long as the copyright notice is kept.
