@@ -18,7 +18,7 @@ Gestures (palm facing the camera):
   Open palm, quick swipe up     -> maximize window
 
   Pinch and gestures act where you pointed just before your fingers moved.
-  Go back to an open hand or pointing finger before repeating a finger-shape gesture.
+  Three fingers, rock sign and call-me act once: show another gesture (or lower your hand) to repeat.
 
 Keys (click the preview window first):  P = pause / resume    Q or Esc = quit
 
@@ -235,9 +235,7 @@ class HandReader:
             return "other"
         if I == "S" and M == "F" and R == "F":
             return "point" if P == "F" else "rock"
-        if I == "F" and M == "F" and R == "F" and P != "F":
-            return "pinky"
-        return "other"
+        return "other"     # (maximize needs the thumb out too: a pinky alone is too easy to do by accident)
 
 
 class TapDetector:
@@ -709,8 +707,9 @@ def run(camera):
 
     def reset_hand():
         nonlocal cursor, prev_center, raw, stable, pinch, resize, pinch_was_zoom, fist_since
-        nonlocal anchor, scroll_acc
+        nonlocal anchor, scroll_acc, click_armed
         release_mouse()
+        click_armed = True                 # hand left the view: the next finger shape acts again
         reader.reset(); reader2.reset(); fx.reset(); fy.reset(); tapper.reset()
         cursor = prev_center = anchor = None
         scroll_acc = 0.0
@@ -726,9 +725,15 @@ def run(camera):
             pinch["down"] = False
 
     print(__doc__)
+    started = time.time()
     while True:
         fid, frame = cam.next(fid)
         if frame is None:
+            if fid == 0 and time.time() - started > 8:
+                # opened but never sent a picture: usually another app (Zoom, Teams, Camera...) has it
+                cam.stop()
+                sys.exit("The camera isn't sending any picture.\n\nClose other apps that use the webcam "
+                         "(Zoom, Teams, Camera...), check the camera's privacy shutter, then open Hand Windows again.")
             continue
         frame = cv2.flip(frame, 1)
         now = time.time()

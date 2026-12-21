@@ -118,7 +118,8 @@ The cursor stays exactly where you pinched until your hand clearly moves. So a s
 - **Peace sign vs three fingers:** the difference is the **ring finger**. Keep it folded for the peace sign (scroll down) and straight for three fingers (double click).
 - **Repeating a shape:** finger-shape gestures (three fingers, rock sign, maximize sign) act **once**. Show any other gesture (open hand, point, fist…) before repeating one.
 - **Where gestures act:** gestures act where you were pointing *just before* your fingers moved, so small hand shifts while forming a gesture don't matter.
-- **Maximize sign:** keep your index finger down, otherwise it's the rock sign (right click).
+- **Maximize sign:** keep your index finger down, otherwise it's the rock sign (right click). Your thumb must stick out: the pinky alone does nothing.
+- **Learning the gestures:** watch the label in the camera window while you practise. It shows the gesture the app sees before it acts.
 
 ---
 
@@ -156,7 +157,8 @@ This removes the shortcuts. Then delete the folder. To also remove the libraries
 
 | Problem | Fix |
 |---|---|
-| "Could not open camera" | Close other apps using the webcam (Teams, Zoom, Camera). If you have two cameras, run `python hand_windows.py --camera 1` |
+| "Could not open camera" or "The camera isn't sending any picture" | Close other apps using the webcam (Teams, Zoom, Camera) and check the camera's privacy shutter or key. If you have two cameras, run `python hand_windows.py --camera 1` |
+| A gesture isn't recognised | Watch the label in the camera window: it shows what the app sees. Check the light and keep your whole hand in view. Everyone's hands are a little different: see **Advanced: tune it to your own hand** below |
 | "Hand Windows is already running" | Only one copy can run, because two would fight over the camera. Look for the camera window |
 | Cursor shaky or slow | Add light on your hand. The fps counter in the camera window should show about 25–30 |
 | A window can't be moved or clicked | It's running as administrator (for example Task Manager). Windows blocks normal programs from controlling it |
