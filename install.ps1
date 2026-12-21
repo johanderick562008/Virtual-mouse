@@ -1,9 +1,9 @@
 # Hand Windows installer (current user only, no admin rights needed).
-#   1. checks Python 3.9 - 3.12
+#   1. finds Python 3.9 - 3.12 (if there is none, installs Python 3.12 for your user with winget)
 #   2. installs the Python libraries listed in requirements.txt (for your user only)
 #   3. downloads the MediaPipe hand-tracking model from Google and verifies its SHA-256 fingerprint
 #   4. adds "Hand Windows" shortcuts to the Start menu and the desktop
-# Run from this folder:  powershell -ExecutionPolicy Bypass -File .\install.ps1
+# Run from this folder:  install.bat   (or: powershell -ExecutionPolicy Bypass -File .\install.ps1)
 $ErrorActionPreference = 'Stop'
 $dir = $PSScriptRoot
 Set-Location $dir
@@ -24,8 +24,17 @@ foreach ($cand in @(@('py', '-3.12'), @('py', '-3.11'), @('py', '-3.10'), @('pyt
     if ($ver -match '^3\.(9|10|11|12)$') { $python = @($cand[0]) + $args_; break }
 }
 if (-not $python) {
-    Write-Host "Python 3.9 - 3.12 was not found. Install Python 3.12 first, for example with:" -ForegroundColor Yellow
-    Write-Host "    winget install -e --id Python.Python.3.12"
+    # not found: install Python 3.12 for this user only (python.org's official package, through winget)
+    $userPy = Join-Path $env:LOCALAPPDATA 'Programs\Python\Python312\python.exe'
+    if (-not (Test-Path $userPy) -and (Get-Command winget -ErrorAction SilentlyContinue)) {
+        Write-Host "Python was not found. Installing Python 3.12 for your user (python.org package, via winget)..."
+        winget install -e --id Python.Python.3.12 --scope user --silent --accept-package-agreements --accept-source-agreements
+    }
+    if (Test-Path $userPy) { $python = @($userPy) }
+}
+if (-not $python) {
+    Write-Host "Python 3.9 - 3.12 was not found and could not be installed automatically." -ForegroundColor Yellow
+    Write-Host "Install Python 3.12 from https://www.python.org/downloads/windows/ (tick 'Add python.exe to PATH'),"
     Write-Host "then close and reopen this window and run the install command again."
     exit 1
 }
@@ -74,4 +83,4 @@ foreach ($lnk in (Join-Path ([Environment]::GetFolderPath('Programs')) 'Hand Win
 Write-Host ""
 Write-Host "Done! Open 'Hand Windows' from the Start menu or your desktop." -ForegroundColor Green
 Write-Host "Hand control only works while its camera window is open. Press Q in that window to close it."
-Write-Host "If you move this folder, run install.ps1 again from the new place."
+Write-Host "If you move this folder, run install.bat again from the new place."

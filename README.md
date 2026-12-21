@@ -10,49 +10,45 @@ Move the cursor with your open hand, pinch to click, pinch and move to drag wind
 
 ---
 
-## 📥 Install (copy, paste, done)
+## 📥 Install (one line, copy and paste)
 
-**You need:** Windows 10 or 11, a webcam, and **Python 3.9–3.12** (3.12 recommended).
+**You need:** Windows 10 or 11 and a webcam. The installer gets everything else, including Python if you don't have it.
 
-**1. Install Python** (skip this if you already have it). Open **PowerShell** (press `Win`, type *PowerShell*, press Enter), paste this and press Enter:
+**1.** Open **Command Prompt**: press `Win`, type **cmd**, press Enter.
 
-```powershell
-winget install -e --id Python.Python.3.12
-```
-
-Then **close PowerShell and open it again**.
-
-**2. Download and install Hand Windows.** Paste this whole line into PowerShell and press Enter:
-
-```powershell
-cd $HOME; Invoke-WebRequest https://github.com/johanderick562008/Hand-gesture/archive/refs/heads/main.zip -OutFile Hand-gesture.zip; Expand-Archive Hand-gesture.zip -DestinationPath . -Force; Remove-Item Hand-gesture.zip; cd Hand-gesture-main; powershell -ExecutionPolicy Bypass -File .\install.ps1
-```
-
-<details>
-<summary>Prefer Command Prompt (cmd), or use git?</summary>
-
-**Command Prompt:** paste this one line:
+**2.** Paste this line and press Enter:
 
 ```bat
-cd /d %USERPROFILE% && powershell -NoProfile -Command "Invoke-WebRequest https://github.com/johanderick562008/Hand-gesture/archive/refs/heads/main.zip -OutFile Hand-gesture.zip; Expand-Archive Hand-gesture.zip -DestinationPath . -Force; Remove-Item Hand-gesture.zip" && cd Hand-gesture-main && powershell -ExecutionPolicy Bypass -File install.ps1
+cd /d %USERPROFILE% && curl -L -o Hand-gesture.zip https://github.com/johanderick562008/Hand-gesture/archive/refs/heads/main.zip && tar -xf Hand-gesture.zip && del Hand-gesture.zip && cd Hand-gesture-main && install.bat
+```
+
+**3.** Open **Hand Windows** from the Start menu or the desktop icon.
+
+<details>
+<summary>Prefer PowerShell or git?</summary>
+
+**PowerShell:**
+
+```powershell
+cd $HOME; Invoke-WebRequest https://github.com/johanderick562008/Hand-gesture/archive/refs/heads/main.zip -OutFile Hand-gesture.zip; Expand-Archive Hand-gesture.zip -DestinationPath . -Force; Remove-Item Hand-gesture.zip; cd Hand-gesture-main; .\install.bat
 ```
 
 **git:**
 
-```powershell
-git clone https://github.com/johanderick562008/Hand-gesture.git; cd Hand-gesture; powershell -ExecutionPolicy Bypass -File .\install.ps1
+```bat
+git clone https://github.com/johanderick562008/Hand-gesture.git && cd Hand-gesture && install.bat
 ```
 </details>
 
-**What the installer does** (you can read it first: [`install.ps1`](install.ps1)):
-1. **Python:** finds Python 3.9–3.12.
-2. **Libraries:** installs the libraries in [`requirements.txt`](requirements.txt) for your Windows user only, with no administrator rights: MediaPipe, OpenCV and pywin32.
+**What the installer does** (you can read it first: [`install.bat`](install.bat) runs [`install.ps1`](install.ps1)), for your user only, with no administrator rights:
+1. **Python:** finds Python 3.9–3.12. If there is none, it installs **Python 3.12 for your user** (python.org's official package, through Windows' `winget`).
+2. **Libraries:** installs the libraries in [`requirements.txt`](requirements.txt): MediaPipe, OpenCV and pywin32.
 3. **Model:** downloads Google's MediaPipe hand-tracking model from Google's official server and **checks its SHA-256 fingerprint**. If the file doesn't match exactly, it refuses to use it.
 4. **Shortcuts:** adds **Hand Windows** shortcuts to your Start menu and desktop.
 
-`-ExecutionPolicy Bypass` only applies to this one installer run. It does not change your PC's settings.
+`curl` and `tar` come with Windows 10 and 11. `install.bat` runs the PowerShell installer with `-ExecutionPolicy Bypass` for that one run only. It doesn't change your PC's settings.
 
-**3. Start it:** open **Hand Windows** from the Start menu or the desktop icon.
+> 🍎🐧 **Mac or Linux?** Try the experimental [`mac-linux`](https://github.com/johanderick562008/Hand-gesture/tree/mac-linux) branch.
 
 ---
 
@@ -164,13 +160,7 @@ Hand Windows was checked for privacy and security before release. What it does a
 
 ## 🗑️ Uninstall
 
-In the app folder, run:
-
-```powershell
-powershell -ExecutionPolicy Bypass -File .\uninstall.ps1
-```
-
-This removes the shortcuts. Then delete the folder. To also remove the libraries: `python -m pip uninstall mediapipe opencv-contrib-python`.
+Double-click `uninstall.bat` in the app folder (or run it from Command Prompt). It removes the shortcuts. Then delete the folder. To also remove the libraries: `python -m pip uninstall mediapipe opencv-contrib-python`.
 
 ---
 
@@ -185,7 +175,7 @@ This removes the shortcuts. Then delete the folder. To also remove the libraries
 | A window can't be moved or clicked | It's running as administrator (for example Task Manager or an installer). Windows blocks normal programs from controlling it on purpose. Use your normal mouse for those. Running Hand Windows itself as administrator is not recommended |
 | With several monitors the cursor feels too fast | The camera box is spread over all your screens. Move a little slower, or sit a bit further back so your hand covers more of the box |
 | `mediapipe` fails to load (*"blocked by your organization"* / Smart App Control) | Use the pinned `mediapipe==0.10.32` from `requirements.txt`. Newer builds may be blocked by Windows Smart App Control |
-| Python not found | Install it with `winget install -e --id Python.Python.3.12`, reopen PowerShell, and run the installer again |
+| Python not found | The installer installs it with `winget`. If that isn't available on your PC, install Python 3.12 from [python.org](https://www.python.org/downloads/windows/) (tick *Add python.exe to PATH*), reopen Command Prompt and run the install line again |
 
 Check camera and model speed without controlling anything: `python hand_windows.py --selftest`.
 
@@ -219,7 +209,7 @@ Main settings:
 | File | Purpose |
 |---|---|
 | `hand_windows.py` | The app |
-| `install.ps1` / `uninstall.ps1` | Install (libraries, model, shortcuts) / remove the shortcuts |
+| `install.bat` / `uninstall.bat` (run `install.ps1` / `uninstall.ps1`) | Install (Python if needed, libraries, model, shortcuts) / remove the shortcuts |
 | `requirements.txt` | Python libraries, pinned to tested versions |
 | `start.bat` | Run with a console window showing messages |
 | `LICENSE` | MIT License |
