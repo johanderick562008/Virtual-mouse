@@ -12,6 +12,9 @@ Gestures (palm facing the camera):
                                    squeeze small + release = minimize, stretch to full + release = maximize
   Thumbs up                     -> scroll up (hold: speeds up)
   Peace sign (index + middle)   -> scroll down (hold: speeds up)
+  Peace sign, quick swipe L / R -> back / forward (browser, File Explorer...)
+  Thumb + index + pinky out     -> media: move up / down = volume, left / right = previous / next track,
+                                   hold still and let go = play / pause
   Thumb + pinky out (call-me)   -> maximize the window under the cursor (palm or back of hand)
   Fist (close all 5 fingers), hold ~0.4 s -> minimize the window under the cursor
   Open palm, quick swipe L / R  -> snap window to the left / right half
@@ -101,6 +104,8 @@ DOUBLE_TAP_PX = 90          # two pinch clicks within Windows' double-click time
 SWIPE_WINDOW_S = 0.30
 SWIPE_MIN_DIST = 0.20       # fraction of the camera image a swipe must travel
 SWIPE_COOLDOWN_S = 1.0
+SWIPE_MAX_STEP = 0.15       # a jump bigger than this between two frames is tracking losing and re-finding
+                            # the hand, not a swipe
 RESIZE_MIN_SCALE = 0.25     # smallest the window can be squeezed while resizing
 MINIMIZE_SCALE = 0.45       # squeeze below this (vs start size) and release -> minimize
 MIN_W, MIN_H = 320, 200     # never resize a window smaller than this (pixels)
@@ -112,6 +117,12 @@ THUMB_OUT_OFF = 0.70        # ... and stops counting below this
 SCROLL_SPEED = 400          # wheel units per second when thumbs up/down starts (120 = one notch)
 SCROLL_MAX = 1800           # ... speeding up to this
 SCROLL_RAMP_S = 1.5         # ... over this many seconds
+MEDIA_THUMB_MIN = 1.00      # media sign (thumb + index + pinky out): thumb tip to pinky knuckle / hand size.
+                            # Your rock sign (right click) keeps the thumb in: 0.49-0.83
+MEDIA_HOLD_S = 0.30         # hold the media sign still this long, then let go = play / pause
+MEDIA_DEADZONE = 0.06       # hand must move this far (fraction of the camera image) before volume changes ...
+MEDIA_VOL_STEP = 0.035      # ... then one volume step (2%) per this much movement up / down
+MEDIA_TRACK_DIST = 0.15     # move this far left / right with the media sign = previous / next track
 
 # landmark indices
 WRIST, THUMB_MCP, THUMB_IP, THUMB_TIP, INDEX_MCP, INDEX_TIP, MIDDLE_MCP, PINKY_MCP = 0, 2, 3, 4, 5, 8, 9, 17
@@ -126,7 +137,7 @@ CLICK_POSES = {"three": ("left", True, "Double click"),
                "rock": ("right", False, "Right click")}
 LABELS = {"open": "OPEN", "point": "POINT", "pinch": "PINCH", "peace": "SCROLL DOWN",
           "three": "DOUBLE CLICK", "rock": "RIGHT CLICK", "fist": "FIST", "other": "...",
-          "thumb_up": "SCROLL UP", "thumb_down": "...", "pinky": "MAXIMIZE"}
+          "thumb_up": "SCROLL UP", "thumb_down": "...", "pinky": "MAXIMIZE", "media": "MEDIA"}
 SCROLL_POSES = {"thumb_up": 1, "peace": -1}   # thumbs up = scroll up, peace sign = scroll down
 # thumbs down is still recognised (so it never counts as a fist), but does nothing
 IGNORED_CLASSES = {"Progman", "WorkerW", "Shell_TrayWnd", "Shell_SecondaryTrayWnd"}
@@ -239,7 +250,10 @@ class HandReader:
                 return "peace"         # index + middle up, ring and pinky down: peace sign
             return "other"
         if I == "S" and M == "F" and R == "F":
-            return "point" if P == "F" else "rock"
+            if P == "F":
+                return "point"
+            # index + pinky up: thumb tucked = rock sign (right click), thumb out = media sign
+            return "media" if f["thumb_reach"] > MEDIA_THUMB_MIN and f["thumb_straight"] > 140 else "rock"
         return "other"     # (maximize needs the thumb out too: a pinky alone is too easy to do by accident)
 
 
@@ -332,11 +346,22 @@ def pinch_point(lm):
     return ((lm[THUMB_TIP].x + lm[INDEX_TIP].x) / 2, (lm[THUMB_TIP].y + lm[INDEX_TIP].y) / 2)
 
 
+def desktop():
+    """(left, top, width, height) of the whole desktop: every monitor together."""
+    m = win32api.GetSystemMetrics
+    w, h = m(78), m(79)                     # SM_CXVIRTUALSCREEN, SM_CYVIRTUALSCREEN
+    if w <= 0 or h <= 0:
+        return 0, 0, m(0), m(1)             # main screen only
+    return m(76), m(77), w, h               # SM_XVIRTUALSCREEN, SM_YVIRTUALSCREEN (negative if a monitor
+                                            # is left of / above the main one)
+
+
 def to_screen(nx, ny):
-    sw, sh = win32api.GetSystemMetrics(0), win32api.GetSystemMetrics(1)
+    """Camera position -> desktop pixel. With several monitors the box covers all of them."""
+    l, t, sw, sh = desktop()
     x = (nx - BOX_X[0]) / (BOX_X[1] - BOX_X[0])
     y = (ny - BOX_Y[0]) / (BOX_Y[1] - BOX_Y[0])
-    return min(max(x, 0.0), 1.0) * (sw - 1), min(max(y, 0.0), 1.0) * (sh - 1)
+    return l + min(max(x, 0.0), 1.0) * (sw - 1), t + min(max(y, 0.0), 1.0) * (sh - 1)
 
 
 # ---- Windows actions --------------------------------------------------------
@@ -399,10 +424,10 @@ def mouse_down(x, y):
 
 
 def mouse_move(x, y):
-    """Real mouse-move input (absolute), so drags work in every app."""
-    sw, sh = win32api.GetSystemMetrics(0), win32api.GetSystemMetrics(1)
-    win32api.mouse_event(win32con.MOUSEEVENTF_MOVE | win32con.MOUSEEVENTF_ABSOLUTE,
-                         int(x * 65535 / max(sw - 1, 1)), int(y * 65535 / max(sh - 1, 1)), 0, 0)
+    """Real mouse-move input (absolute, over every monitor), so drags work in every app."""
+    l, t, sw, sh = desktop()
+    win32api.mouse_event(win32con.MOUSEEVENTF_MOVE | win32con.MOUSEEVENTF_ABSOLUTE | MOUSEEVENTF_VIRTUALDESK,
+                         int((x - l) * 65535 / max(sw - 1, 1)), int((y - t) * 65535 / max(sh - 1, 1)), 0, 0)
 
 
 def mouse_up():
@@ -412,6 +437,25 @@ def mouse_up():
 def scroll(amount):
     """Mouse wheel on the window under the cursor. amount > 0 scrolls up (120 = one notch)."""
     win32api.mouse_event(win32con.MOUSEEVENTF_WHEEL, 0, 0, int(amount), 0)
+
+
+MOUSEEVENTF_VIRTUALDESK = 0x4000
+MOUSEEVENTF_XDOWN, MOUSEEVENTF_XUP, XBUTTON1, XBUTTON2 = 0x0080, 0x0100, 1, 2
+VK_VOLUME_DOWN, VK_VOLUME_UP = 0xAE, 0xAF
+VK_MEDIA_NEXT, VK_MEDIA_PREV, VK_MEDIA_PLAY_PAUSE = 0xB0, 0xB1, 0xB3
+
+
+def back_forward(forward):
+    """Mouse side button (back / forward) on the window under the cursor: browsers, File Explorer..."""
+    button = XBUTTON2 if forward else XBUTTON1
+    win32api.mouse_event(MOUSEEVENTF_XDOWN, 0, 0, button, 0)
+    win32api.mouse_event(MOUSEEVENTF_XUP, 0, 0, button, 0)
+
+
+def media_key(vk):
+    """Press a keyboard media key (volume, play / pause, next, previous): works in any app."""
+    win32api.keybd_event(vk, 0, win32con.KEYEVENTF_EXTENDEDKEY, 0)
+    win32api.keybd_event(vk, 0, win32con.KEYEVENTF_EXTENDEDKEY | win32con.KEYEVENTF_KEYUP, 0)
 
 
 def safe(fn, *args):
@@ -581,6 +625,17 @@ PEACE_POSES = [   # (key, text, seconds) - peace sign = scroll down (--record-pe
 ]
 
 
+MEDIA_POSES = [   # (key, text, seconds) - media sign and swipes (--record-media)
+    ("media_front", "MEDIA SIGN, PALM to camera - thumb + index + pinky out. Hold still", 8),
+    ("media_back", "MEDIA SIGN, BACK of hand to camera - hold still", 6),
+    ("media_updown", "MEDIA SIGN - move your hand slowly up and down", 10),
+    ("media_side", "MEDIA SIGN - move your hand left, then right", 10),
+    ("rock", "ROCK SIGN - index + pinky up, thumb IN. Hold", 6),
+    ("to_media", "OPEN HAND then MEDIA SIGN - again and again", 10),
+    ("peace_swipe", "PEACE SIGN - quick swipe left, pause, quick swipe right. Repeat", 12),
+]
+
+
 def record(camera, out_path, poses=RECORD_POSES, hold_s=3.0, skip_s=1.0, report=True):
     import json
     cam = Camera(camera)
@@ -722,6 +777,8 @@ def run(camera):
     fist_since, fist_done = None, False
     history = deque()
     last_swipe = 0.0
+    media = None                           # dict while the media sign is held
+    peace_hist, peace_swiped = deque(), False   # peace-sign swipe = back / forward
     paused = False
     status = "Show your hand"
     fid = 0
@@ -729,8 +786,10 @@ def run(camera):
 
     def reset_hand():
         nonlocal cursor, prev_center, raw, stable, pinch, resize, pinch_was_zoom, fist_since
-        nonlocal anchor, scroll_acc, click_armed
+        nonlocal anchor, scroll_acc, click_armed, media, peace_swiped
         release_mouse()
+        media, peace_swiped = None, False
+        peace_hist.clear()
         click_armed = True                 # hand left the view: the next finger shape acts again
         reader.reset(); reader2.reset(); fx.reset(); fy.reset(); tapper.reset()
         cursor = prev_center = anchor = None
@@ -926,9 +985,9 @@ def run(camera):
                     k = min((now - pinch["t_drag"]) / DRAG_CATCHUP_S, 1.0)
                     ox = pinch["from"][0] + (pinch["start"][0] - pinch["from"][0]) * k
                     oy = pinch["from"][1] + (pinch["start"][1] - pinch["from"][1]) * k
-                    sw, sh = win32api.GetSystemMetrics(0), win32api.GetSystemMetrics(1)
-                    px = min(max(pinch["at"][0] + cx - ox, 0), sw - 1)
-                    py = min(max(pinch["at"][1] + cy - oy, 0), sh - 1)
+                    dl, dt, sw, sh = desktop()
+                    px = min(max(pinch["at"][0] + cx - ox, dl), dl + sw - 1)
+                    py = min(max(pinch["at"][1] + cy - oy, dt), dt + sh - 1)
                     pinch["pos"] = (int(px), int(py))
                     safe(mouse_move, *pinch["pos"])
             if stable != "pinch":
@@ -961,8 +1020,59 @@ def run(camera):
             if stable in ("open", "point", "fist", "pinch", "peace", "thumb_up", "thumb_down"):
                 click_armed = True     # any clear other gesture re-arms the one-shot finger shapes
 
+            # --- media sign (thumb + index + pinky out): move up / down = volume, left / right = previous /
+            #     next track, hold still and let go = play / pause. Keys go to Windows, so any player works ---
+            if stable == "media" and raw != "media":
+                pass        # fingers are changing: hold everything (a hand dropping away isn't volume down)
+            elif stable == "media":
+                if media is None:
+                    media = {"t": now, "c0": center, "ref": center[1], "used": False, "vol": False}
+                    status = "Media: up/down = volume, left/right = track, let go = play/pause"
+                dx, dy = center[0] - media["c0"][0], center[1] - media["c0"][1]
+                if not media["used"] and abs(dx) > MEDIA_TRACK_DIST and abs(dx) > 1.5 * abs(dy) and not media["vol"]:
+                    safe(media_key, VK_MEDIA_NEXT if dx > 0 else VK_MEDIA_PREV)
+                    media["used"] = True
+                    status = "Next track" if dx > 0 else "Previous track"
+                elif not media["used"]:
+                    move = media["ref"] - center[1]                    # > 0 = hand went up
+                    need = MEDIA_VOL_STEP if media["vol"] else MEDIA_DEADZONE
+                    while abs(move) >= need:
+                        up = move > 0
+                        safe(media_key, VK_VOLUME_UP if up else VK_VOLUME_DOWN)
+                        media["ref"] -= need if up else -need
+                        media["vol"] = True
+                        status = "Volume up" if up else "Volume down"
+                        move, need = media["ref"] - center[1], MEDIA_VOL_STEP
+            elif media is not None:
+                # sign ended: if it was held still (no volume / track change), it was play / pause
+                if not media["used"] and not media["vol"] and now - media["t"] >= MEDIA_HOLD_S:
+                    safe(media_key, VK_MEDIA_PLAY_PAUSE)
+                    status = "Play / pause"
+                media = None
+                click_armed = False    # tucking the thumb in after it (= rock sign) is not a right click
+
+            # --- peace sign, quick swipe left / right: back / forward (browser, File Explorer...) ---
+            if raw == "peace" or stable == "peace":
+                if peace_hist and math.dist(peace_hist[-1][1:], center) > SWIPE_MAX_STEP:
+                    peace_hist.clear()            # tracking jumped (hand lost and found again): not a swipe
+                peace_hist.append((now, center[0], center[1]))
+                while peace_hist and now - peace_hist[0][0] > SWIPE_WINDOW_S:
+                    peace_hist.popleft()
+                if len(peace_hist) >= 3 and now - last_swipe > SWIPE_COOLDOWN_S:
+                    dx = peace_hist[-1][1] - peace_hist[0][1]
+                    dy = peace_hist[-1][2] - peace_hist[0][2]
+                    if abs(dx) > SWIPE_MIN_DIST and abs(dx) > 1.5 * abs(dy):
+                        safe(back_forward, dx > 0)
+                        status = "Forward" if dx > 0 else "Back"
+                        last_swipe, peace_swiped = now, True
+                        peace_hist.clear()
+            else:
+                peace_hist.clear()
+                peace_swiped = False
+
             # --- thumbs up / peace sign: scroll up / down the window under the cursor, faster the longer you hold ---
-            if stable in SCROLL_POSES and raw == stable and held >= CLICK_HOLD_S:
+            if stable in SCROLL_POSES and raw == stable and held >= CLICK_HOLD_S \
+                    and not (stable == "peace" and peace_swiped):
                 ramp = min((held - CLICK_HOLD_S) / SCROLL_RAMP_S, 1.0)
                 speed = SCROLL_SPEED + (SCROLL_MAX - SCROLL_SPEED) * ramp
                 scroll_acc += SCROLL_POSES[stable] * speed * min(now - last_frame, 0.1)
@@ -1001,6 +1111,8 @@ def run(camera):
 
             # --- open palm swipe: snap / maximize ---
             if stable == "open":
+                if history and math.dist(history[-1][1:3], center) > SWIPE_MAX_STEP:
+                    history.clear()               # tracking jumped (hand lost and found again): not a swipe
                 history.append((now, center[0], center[1], cx, cy))
                 while history and now - history[0][0] > SWIPE_WINDOW_S:
                     history.popleft()
@@ -1141,9 +1253,13 @@ if __name__ == "__main__":
                     help="maximize sign front/back, rock sign front/back, fast drags; saves max_samples.json")
     ap.add_argument("--record-peace", action="store_true",
                     help="peace sign front/back and transitions, three fingers; saves peace_samples.json")
+    ap.add_argument("--record-media", action="store_true",
+                    help="media sign still/moving, rock sign, peace swipes; saves media_samples.json")
     args = ap.parse_args()
     samples_path = os.path.join(HERE, "gesture_samples.json")
-    if args.record_peace:
+    if args.record_media:
+        record(args.camera, os.path.join(HERE, "media_samples.json"), MEDIA_POSES, skip_s=0.5, report=False)
+    elif args.record_peace:
         record(args.camera, os.path.join(HERE, "peace_samples.json"), PEACE_POSES, skip_s=0.5, report=False)
     elif args.record_max:
         record(args.camera, os.path.join(HERE, "max_samples.json"), MAX_POSES, skip_s=0.5, report=False)

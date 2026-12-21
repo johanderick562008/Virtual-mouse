@@ -2,7 +2,7 @@
 
 **Control your Windows PC with hand gestures through your webcam, inspired by Apple Vision Pro.**
 
-Move the cursor with your open hand, pinch to click, pinch and move to drag windows, scroll with a thumbs up or a peace sign, make a fist to minimize, and pinch with both hands to resize a window. No extra hardware is needed: any normal laptop webcam works.
+Move the cursor with your open hand, pinch to click, pinch and move to drag windows, scroll with a thumbs up or a peace sign, swipe the peace sign to go back or forward, control music and volume with the 🤟 sign, make a fist to minimize, and pinch with both hands to resize a window. Works across all your monitors. No extra hardware is needed: any normal laptop webcam works.
 
 - 🔒 **Private:** everything runs on your own PC. No internet connection, no account, no images saved. See [Privacy & security](#-privacy--security).
 - ▶️ **Only when you want it:** hand control only works while the app is open. Close it, and the webcam turns off and nothing keeps running.
@@ -112,12 +112,32 @@ The cursor stays exactly where you pinched until your hand clearly moves. So a s
 | 👍 **Thumbs up** (other fingers folded) | **Scroll up** the window under the cursor. Hold to scroll faster |
 | ✌️ **Peace sign** (index and middle up, the rest closed) | **Scroll down**. Hold to scroll faster. Works with the palm or the back of your hand towards the camera |
 
+### Back / forward
+| Gesture | Action |
+|---|---|
+| ✌️⬅️ **Peace sign, quick swipe left** | **Back** (browser, File Explorer, Settings…) |
+| ✌️➡️ **Peace sign, quick swipe right** | **Forward** |
+
+It acts on the window under the cursor, like the back / forward side buttons on a mouse.
+
+### Music and volume
+Make the 🤟 **media sign**: **thumb, index and pinky out**, middle and ring folded. Then:
+
+| While showing the 🤟 sign | Action |
+|---|---|
+| Hold still about 0.3 s, then **let go** | **Play / pause** |
+| Move your hand **up / down** | **Volume up / down** (one 2% step for every small move; keep going for more) |
+| Move your hand **left / right** | **Previous / next track** |
+
+These press your keyboard's media keys, so they work with any player: Spotify, YouTube in a browser, VLC, Media Player… One action per sign: after changing the volume or the track, letting go doesn't also play / pause.
+
 ### Tips for best accuracy
 - **Light:** light on your hand matters most. Avoid a bright window behind you.
 - **Gesture shapes:** a thumbs up or a pinch never counts as a fist, so neither can minimize a window by accident.
 - **Peace sign vs three fingers:** the difference is the **ring finger**. Keep it folded for the peace sign (scroll down) and straight for three fingers (double click).
 - **Repeating a shape:** finger-shape gestures (three fingers, rock sign, maximize sign) act **once**. Show any other gesture (open hand, point, fist…) before repeating one.
 - **Where gestures act:** gestures act where you were pointing *just before* your fingers moved, so small hand shifts while forming a gesture don't matter.
+- **Rock sign vs media sign:** the difference is the **thumb**. Keep it tucked in for the rock sign (right click) and stick it out for the 🤟 media sign.
 - **Maximize sign:** keep your index finger down, otherwise it's the rock sign (right click). Your thumb must stick out: the pinky alone does nothing.
 - **Learning the gestures:** watch the label in the camera window while you practise. It shows the gesture the app sees before it acts.
 
@@ -131,10 +151,11 @@ Hand Windows was checked for privacy and security before release. What it does a
 |---|---|
 | 📷 **Camera images stay on your PC** | Each frame is analysed in memory and shown only in the small camera window. **No photo or video is ever saved or sent anywhere.** |
 | 🌐 **No internet use** | The app has no networking code. While it runs, it opens **zero network connections** (checked with Windows' `Get-NetTCPConnection` / `Get-NetUDPEndpoint` on the running app). Hand tracking runs offline on your CPU. The only download is the hand-tracking model during installation, from Google's official server, with its fingerprint verified. |
+| 🖥️ **Several monitors** | The grey box in the camera window covers all your screens together, so you can reach every monitor. |
 | ⏹️ **Runs only when you open it** | No background service, no auto-start with Windows, no tray program. Close the camera window (or press Q) and the app and camera stop completely. While the camera is on, Windows shows its usual camera-in-use indicator. |
 | 🎙️ **No microphone** | The app never uses the microphone. MediaPipe installs an audio library (`sounddevice`), but this app never opens it. |
 | 🧑‍💻 **No admin rights, no system changes** | It installs for your user only. The only changes it makes outside its folder are the two shortcuts, which `uninstall.ps1` removes. No registry edits, no drivers, no firewall changes. |
-| 🖱️ **Only mouse actions you make** | It only moves the cursor, clicks, scrolls, and moves, resizes, minimizes or maximizes windows, in response to your gestures. It never types or presses keys, never reads your screen, and never opens other apps' files. The only thing it reads from other windows is the **title** of the window it acts on, to show it in the camera window's status line (e.g. "Minimized: Notepad"), and that's never stored. It also can't control programs running as administrator (Windows blocks that). |
+| 🖱️ **Only mouse actions you make** | It only moves the cursor, clicks, scrolls, and moves, resizes, minimizes or maximizes windows, in response to your gestures. The only keys it ever presses are the **media keys** (volume, play / pause, next / previous track) when you make the 🤟 media sign. It never types text, never reads your screen, and never opens other apps' files. The only thing it reads from other windows is the **title** of the window it acts on, to show it in the camera window's status line (e.g. "Minimized: Notepad"), and that's never stored. It also can't control programs running as administrator (Windows blocks that). |
 | 🗂️ **What it writes to disk** | Nothing during normal use. If it crashes, it writes the error details to `hand_windows.log` in its folder. The optional calibration recordings (below) save only **numbers**: 21 hand-joint positions per frame, no images, in a local file you control. They're excluded from this repository. |
 | 🔍 **Open and readable** | The whole app is one readable Python file, [`hand_windows.py`](hand_windows.py). Libraries are pinned to tested versions in [`requirements.txt`](requirements.txt). |
 | 🛑 **Safe stop** | If the app closes for any reason while you're holding a pinch, it releases the mouse button, so the button never gets stuck. |
@@ -161,7 +182,8 @@ This removes the shortcuts. Then delete the folder. To also remove the libraries
 | A gesture isn't recognised | Watch the label in the camera window: it shows what the app sees. Check the light and keep your whole hand in view. Everyone's hands are a little different: see **Advanced: tune it to your own hand** below |
 | "Hand Windows is already running" | Only one copy can run, because two would fight over the camera. Look for the camera window |
 | Cursor shaky or slow | Add light on your hand. The fps counter in the camera window should show about 25–30 |
-| A window can't be moved or clicked | It's running as administrator (for example Task Manager). Windows blocks normal programs from controlling it |
+| A window can't be moved or clicked | It's running as administrator (for example Task Manager or an installer). Windows blocks normal programs from controlling it on purpose. Use your normal mouse for those. Running Hand Windows itself as administrator is not recommended |
+| With several monitors the cursor feels too fast | The camera box is spread over all your screens. Move a little slower, or sit a bit further back so your hand covers more of the box |
 | `mediapipe` fails to load (*"blocked by your organization"* / Smart App Control) | Use the pinned `mediapipe==0.10.32` from `requirements.txt`. Newer builds may be blocked by Windows Smart App Control |
 | Python not found | Install it with `winget install -e --id Python.Python.3.12`, reopen PowerShell, and run the installer again |
 
@@ -180,13 +202,15 @@ All settings are at the top of [`hand_windows.py`](hand_windows.py), each with a
 | `python hand_windows.py --record-all` | About 3 min: pinches low/high, slow pinches, drags, fist, thumbs, reaching the screen edges |
 | `python hand_windows.py --record-max` | About 1.5 min: maximize sign and rock sign (palm and back of hand), drags |
 | `python hand_windows.py --record-peace` | About 1.5 min: peace sign (palm and back of hand, from open hand and from pointing), three fingers |
+| `python hand_windows.py --record-media` | About 1.5 min: media sign (still, up/down, left/right), rock sign, peace-sign swipes |
 
 Main settings:
 - **Screen area:** `BOX_X`, `BOX_Y`, the part of the camera image mapped to the screen.
 - **Cursor smoothness:** `FILTER_MIN_CUTOFF`, `FILTER_BETA`.
 - **Pinch and click:** `PINCH_ON`, `PINCH_OFF`, and `TAP_*` for quick pinch clicks.
 - **Dragging:** `DRAG_START` (how far you must move before a pinch drags) and `DRAG_CATCHUP_S`.
-- **Gesture limits:** `FIST_*`, `THUMB_DIR_MIN`, `PINKY_THUMB_MIN`.
+- **Gesture limits:** `FIST_*`, `THUMB_DIR_MIN`, `PINKY_THUMB_MIN`, `MEDIA_THUMB_MIN`.
+- **Media sign:** `MEDIA_DEADZONE` and `MEDIA_VOL_STEP` (how far to move per volume step), `MEDIA_TRACK_DIST`.
 
 ---
 
@@ -198,6 +222,7 @@ Main settings:
 | `install.ps1` / `uninstall.ps1` | Install (libraries, model, shortcuts) / remove the shortcuts |
 | `requirements.txt` | Python libraries, pinned to tested versions |
 | `start.bat` | Run with a console window showing messages |
+| `LICENSE` | MIT License |
 | `hand_windows.ico`, `hand_windows.png`, `make_icon.py` | App icon and the script that draws it |
 
 ## 🙏 Built with
@@ -205,4 +230,4 @@ Main settings:
 - [OpenCV](https://opencv.org/) for the camera
 - [pywin32](https://github.com/mhammond/pywin32) for mouse and window control
 
-Made by **Johan Derick**.
+Made by **Johan Derick**. Released under the [MIT License](LICENSE): free to use, change and share, as long as the copyright notice is kept.
