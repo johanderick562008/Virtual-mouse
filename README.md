@@ -2,7 +2,7 @@
 
 **Control your Windows PC with hand gestures through your webcam, inspired by Apple Vision Pro.**
 
-Move the cursor with your open hand, pinch to click, pinch and move to drag windows, use a thumbs up to scroll, make a fist to minimize, and pinch with both hands to resize a window. No extra hardware is needed: any normal laptop webcam works.
+Move the cursor with your open hand, pinch to click, pinch and move to drag windows, scroll with a thumbs up or a peace sign, make a fist to minimize, and pinch with both hands to resize a window. No extra hardware is needed: any normal laptop webcam works.
 
 - 🔒 **Private:** everything runs on your own PC. No internet connection, no account, no images saved. See [Privacy & security](#-privacy--security).
 - ▶️ **Only when you want it:** hand control only works while the app is open. Close it, and the webcam turns off and nothing keeps running.
@@ -78,7 +78,7 @@ git clone https://github.com/johanderick562008/Hand-gesture.git; cd Hand-gesture
 | ✋ **Open hand** or ☝️ **point with your index finger** | Move the cursor. It follows the centre of your palm |
 | 🤏 **Quick pinch**: tap your thumb and index fingertips together | **Left click** |
 | 🤏🤏 **Two quick pinches** | **Double click** |
-| 🖖 **Three fingers up** (index, middle, ring) | **Double click** |
+| 🖖 **Three fingers up** (index, middle and ring straight, pinky down) | **Double click** |
 | 🤘 **Rock sign**: index and pinky up | **Right click** |
 
 ### Dragging (like holding the mouse button)
@@ -110,12 +110,13 @@ The cursor stays exactly where you pinched until your hand clearly moves. So a s
 | Gesture | Action |
 |---|---|
 | 👍 **Thumbs up** (other fingers folded) | **Scroll up** the window under the cursor. Hold to scroll faster |
-| 👎 **Thumbs down** | **Scroll down**. Hold to scroll faster |
+| ✌️ **Peace sign** (index and middle up, the rest closed) | **Scroll down**. Hold to scroll faster. Works with the palm or the back of your hand towards the camera |
 
 ### Tips for best accuracy
 - **Light:** light on your hand matters most. Avoid a bright window behind you.
-- **Gesture shapes:** a thumbs up or down never counts as a fist, and a pinch never counts as a fist, so they can't minimize a window by accident.
-- **Repeating a shape:** finger-shape gestures (three fingers, rock sign, maximize sign) act **once**. Show an open hand or point before repeating one.
+- **Gesture shapes:** a thumbs up or a pinch never counts as a fist, so neither can minimize a window by accident.
+- **Peace sign vs three fingers:** the difference is the **ring finger**. Keep it folded for the peace sign (scroll down) and straight for three fingers (double click).
+- **Repeating a shape:** finger-shape gestures (three fingers, rock sign, maximize sign) act **once**. Show any other gesture (open hand, point, fist…) before repeating one.
 - **Where gestures act:** gestures act where you were pointing *just before* your fingers moved, so small hand shifts while forming a gesture don't matter.
 - **Maximize sign:** keep your index finger down, otherwise it's the rock sign (right click).
 
@@ -176,6 +177,7 @@ All settings are at the top of [`hand_windows.py`](hand_windows.py), each with a
 | `python hand_windows.py --record-taps` | Quick pinches, no pinching, quick pinches while moving |
 | `python hand_windows.py --record-all` | About 3 min: pinches low/high, slow pinches, drags, fist, thumbs, reaching the screen edges |
 | `python hand_windows.py --record-max` | About 1.5 min: maximize sign and rock sign (palm and back of hand), drags |
+| `python hand_windows.py --record-peace` | About 1.5 min: peace sign (palm and back of hand, from open hand and from pointing), three fingers |
 
 Main settings:
 - **Screen area:** `BOX_X`, `BOX_Y`, the part of the camera image mapped to the screen.

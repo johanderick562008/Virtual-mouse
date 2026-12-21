@@ -6,11 +6,12 @@ Gestures (palm facing the camera):
   Pinch thumb + index, quick    -> left click (pinch twice quickly = double click)
   Pinch and hold (or pinch+move)-> hold the left button down: drag windows by the title bar,
                                    files, text, sliders... open your fingers to let go
-  Three fingers up              -> double click
+  Three fingers up (ring too)   -> double click
   Index + pinky up (rock sign)  -> right click
   BOTH hands pinch on a window  -> resize it: pull apart = bigger, push together = smaller
                                    squeeze small + release = minimize, stretch to full + release = maximize
-  Thumbs up / thumbs down       -> scroll up / down (hold: speeds up)
+  Thumbs up                     -> scroll up (hold: speeds up)
+  Peace sign (index + middle)   -> scroll down (hold: speeds up)
   Thumb + pinky out (call-me)   -> maximize the window under the cursor (palm or back of hand)
   Fist (close all 5 fingers), hold ~0.4 s -> minimize the window under the cursor
   Open palm, quick swipe L / R  -> snap window to the left / right half
@@ -84,7 +85,9 @@ DRAG_MOVE_MIN_S = 0.15      # a pinch must last this long before moving it can d
 TAP_ON = 0.50               # gap must drop below this ...
 TAP_DROP = 0.06             # ... and this far below your recent open-hand gap
 TAP_MIN_DEPTH = 0.10        # the dip must be at least this deep in total (filters out bounces)
-TAP_OPEN_HAND_GAP = 0.36    # with all fingers spread, a tap must close the gap below this (yours: 0.16-0.27)
+TAP_THUMB_MIN = 0.75        # thumb tip to pinky knuckle / hand size at the tap: your taps 0.79-1.25; a thumb
+                            # folded across the palm (pointing, peace sign, three fingers) is 0.60-0.71
+TAP_OPEN_HAND_GAP = 0.36   # with all fingers spread, a tap must close the gap below this (yours: 0.16-0.27)
 TAP_RISE = 0.06             # tap ends when the gap opens this much again ...
 TAP_OPEN = 0.42             # ... and is back above this (jitter inside a long pinch never ends it)
 TAP_REACH = 0.53            # index must stay out (not curled into a fist); your taps 0.57-0.79
@@ -116,10 +119,11 @@ CONNECTIONS = [(0, 1), (1, 2), (2, 3), (3, 4), (0, 5), (5, 6), (6, 7), (7, 8), (
 CURSOR_POSES = {"open", "point", "pinch"}
 CLICK_POSES = {"three": ("left", True, "Double click"),
                "rock": ("right", False, "Right click")}
-LABELS = {"open": "OPEN", "point": "POINT", "pinch": "PINCH", "two": "...",
+LABELS = {"open": "OPEN", "point": "POINT", "pinch": "PINCH", "peace": "SCROLL DOWN",
           "three": "DOUBLE CLICK", "rock": "RIGHT CLICK", "fist": "FIST", "other": "...",
-          "thumb_up": "SCROLL UP", "thumb_down": "SCROLL DOWN", "pinky": "MAXIMIZE"}
-SCROLL_POSES = {"thumb_up": 1, "thumb_down": -1}
+          "thumb_up": "SCROLL UP", "thumb_down": "...", "pinky": "MAXIMIZE"}
+SCROLL_POSES = {"thumb_up": 1, "peace": -1}   # thumbs up = scroll up, peace sign = scroll down
+# thumbs down is still recognised (so it never counts as a fist), but does nothing
 IGNORED_CLASSES = {"Progman", "WorkerW", "Shell_TrayWnd", "Shell_SecondaryTrayWnd"}
 
 
@@ -222,11 +226,13 @@ class HandReader:
             return "other"                     # thumb half out (e.g. turning into thumbs down)
         self.thumb_out = False
         if I == "S" and M == "S":
-            if R == "S" and P != "F":
-                return "open"
-            if R != "F":
-                return "three"         # ring up (even half up, as yours is) with the pinky lower
-            return "two"
+            # From your recordings: open hand = ring + pinky straight (~1.39); three fingers = ring
+            # straight (1.27+) with the pinky down (<= 1.04); peace sign = ring down (<= 1.02)
+            if R == "S":
+                return "open" if P == "S" else "three"
+            if P != "S":
+                return "peace"         # index + middle up, ring and pinky down: peace sign
+            return "other"
         if I == "S" and M == "F" and R == "F":
             return "point" if P == "F" else "rock"
         if I == "F" and M == "F" and R == "F" and P != "F":
@@ -258,6 +264,7 @@ class TapDetector:
                     and f["index"] > TAP_INDEX_MIN:
                 self.start, self.min, self.depth_base = t, g, self.base
                 self.open_hand = min(f["middle"], f["ring"], f["pinky"]) > 1.10
+                self.thumb_reach = f["thumb_reach"]
                 return None
             self.base += (g - self.base) * 0.15        # follow your open-hand gap slowly
             return None
@@ -265,10 +272,13 @@ class TapDetector:
             self.min = g
             # all of middle/ring/pinky straight = a spread hand: its taps close the gap properly
             self.open_hand = min(f["middle"], f["ring"], f["pinky"]) > 1.10
+            self.thumb_reach = f["thumb_reach"]
         if g > self.min + TAP_RISE and g > TAP_OPEN:   # sprang back open
             start, self.start = self.start, None
             self.base = g
             deep_enough = not self.open_hand or self.min < TAP_OPEN_HAND_GAP
+            # a thumb folded across the palm (pointing, peace sign) passes the index without tapping
+            deep_enough = deep_enough and self.thumb_reach > TAP_THUMB_MIN
             ok = (t - start <= TAP_MAX_S and self.depth_base - self.min >= TAP_MIN_DEPTH and deep_enough
                   and start - self.last_tap >= TAP_GAP_S and f["index_reach"] > TAP_REACH
                   and f["index"] > TAP_INDEX_MIN)
@@ -555,6 +565,16 @@ MAX_POSES = [   # (key, text, seconds) - maximize gesture from both sides (--rec
     ("rock_front", "ROCK SIGN, PALM to camera - index + pinky up (right click)", 6),
     ("rock_back", "ROCK SIGN, BACK of hand to camera - index + pinky up", 6),
     ("drag_fast", "PINCH AND DRAG - pinch, move like dragging a window, open. Repeat", 12),
+]
+
+
+PEACE_POSES = [   # (key, text, seconds) - peace sign = scroll down (--record-peace)
+    ("peace_front", "PEACE SIGN, PALM to camera - index + middle up, rest closed. Hold", 8),
+    ("peace_back", "PEACE SIGN, BACK of hand to camera - hold", 6),
+    ("to_peace", "OPEN HAND then PEACE SIGN - again and again", 12),
+    ("point_to_peace", "POINT (index) then PEACE SIGN - again and again", 10),
+    ("three", "THREE FINGERS - index + middle + ring up. Hold", 6),
+    ("to_three", "OPEN HAND then THREE FINGERS - again and again", 10),
 ]
 
 
@@ -904,10 +924,10 @@ def run(camera):
                 else:
                     status = "Nothing to maximize here"
                 click_armed = False
-            if stable in ("open", "point"):
-                click_armed = True
+            if stable in ("open", "point", "fist", "pinch", "peace", "thumb_up", "thumb_down"):
+                click_armed = True     # any clear other gesture re-arms the one-shot finger shapes
 
-            # --- thumbs up / down: scroll the window under the cursor, faster the longer you hold ---
+            # --- thumbs up / peace sign: scroll up / down the window under the cursor, faster the longer you hold ---
             if stable in SCROLL_POSES and raw == stable and held >= CLICK_HOLD_S:
                 ramp = min((held - CLICK_HOLD_S) / SCROLL_RAMP_S, 1.0)
                 speed = SCROLL_SPEED + (SCROLL_MAX - SCROLL_SPEED) * ramp
@@ -922,7 +942,8 @@ def run(camera):
             last_frame = now
 
             # --- fist hold: minimize (not while coming out of / going into a thumbs up/down) ---
-            if raw in SCROLL_POSES or stable in SCROLL_POSES or raw == "pinch" or stable == "pinch":
+            if raw in SCROLL_POSES or stable in SCROLL_POSES or raw in ("pinch", "thumb_down") \
+                    or stable in ("pinch", "thumb_down"):
                 last_thumb = now
             if stable == "fist" and now - last_thumb < FIST_AFTER_THUMB_S:
                 fist_since = None
@@ -1084,9 +1105,13 @@ if __name__ == "__main__":
                     help="full session: pinches low/high/slow/drag, fist, thumbs, edges; saves full_samples.json")
     ap.add_argument("--record-max", action="store_true",
                     help="maximize sign front/back, rock sign front/back, fast drags; saves max_samples.json")
+    ap.add_argument("--record-peace", action="store_true",
+                    help="peace sign front/back and transitions, three fingers; saves peace_samples.json")
     args = ap.parse_args()
     samples_path = os.path.join(HERE, "gesture_samples.json")
-    if args.record_max:
+    if args.record_peace:
+        record(args.camera, os.path.join(HERE, "peace_samples.json"), PEACE_POSES, skip_s=0.5, report=False)
+    elif args.record_max:
         record(args.camera, os.path.join(HERE, "max_samples.json"), MAX_POSES, skip_s=0.5, report=False)
     elif args.record_all:
         record(args.camera, os.path.join(HERE, "full_samples.json"), FULL_POSES, skip_s=0.5, report=False)
