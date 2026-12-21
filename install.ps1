@@ -1,0 +1,77 @@
+# Hand Windows installer (current user only, no admin rights needed).
+#   1. checks Python 3.9 - 3.12
+#   2. installs the Python libraries listed in requirements.txt (for your user only)
+#   3. downloads the MediaPipe hand-tracking model from Google and verifies its SHA-256 fingerprint
+#   4. adds "Hand Windows" shortcuts to the Start menu and the desktop
+# Run from this folder:  powershell -ExecutionPolicy Bypass -File .\install.ps1
+$ErrorActionPreference = 'Stop'
+$dir = $PSScriptRoot
+Set-Location $dir
+
+$ModelUrl    = 'https://storage.googleapis.com/mediapipe-models/hand_landmarker/hand_landmarker/float16/1/hand_landmarker.task'
+$ModelSha256 = 'FBC2A30080C3C557093B5DDFC334698132EB341044CCEE322CCF8BCF3607CDE1'
+
+function Step($text) { Write-Host ""; Write-Host "== $text" -ForegroundColor Cyan }
+
+# ---- 1. Python ----------------------------------------------------------------
+Step "Looking for Python 3.9 - 3.12"
+$python = $null
+foreach ($cand in @(@('py', '-3.12'), @('py', '-3.11'), @('py', '-3.10'), @('python'))) {
+    $exe = Get-Command $cand[0] -ErrorAction SilentlyContinue
+    if (-not $exe) { continue }
+    $args_ = @($cand | Select-Object -Skip 1)
+    try { $ver = & $cand[0] @args_ -c "import sys; print('%d.%d' % sys.version_info[:2])" 2>$null } catch { continue }
+    if ($ver -match '^3\.(9|10|11|12)$') { $python = @($cand[0]) + $args_; break }
+}
+if (-not $python) {
+    Write-Host "Python 3.9 - 3.12 was not found. Install Python 3.12 first, for example with:" -ForegroundColor Yellow
+    Write-Host "    winget install -e --id Python.Python.3.12"
+    Write-Host "then close and reopen this window and run the install command again."
+    exit 1
+}
+$pyExe  = $python[0]; $pyArgs = @($python | Select-Object -Skip 1)
+$pyPath = & $pyExe @pyArgs -c "import sys; print(sys.executable)"
+Write-Host "Using $pyPath"
+
+# ---- 2. libraries -------------------------------------------------------------
+Step "Installing libraries (mediapipe, opencv, pywin32) for your user"
+& $pyExe @pyArgs -m pip install --user --disable-pip-version-check -r (Join-Path $dir 'requirements.txt')
+if ($LASTEXITCODE -ne 0) { throw "pip install failed (see the messages above)." }
+
+# ---- 3. hand-tracking model ---------------------------------------------------
+Step "Getting the hand-tracking model"
+$model = Join-Path $dir 'hand_landmarker.task'
+if (-not (Test-Path $model) -or (Get-FileHash $model -Algorithm SHA256).Hash -ne $ModelSha256) {
+    Write-Host "Downloading from Google: $ModelUrl"
+    $tmp = "$model.download"
+    Invoke-WebRequest -Uri $ModelUrl -OutFile $tmp -UseBasicParsing
+    $hash = (Get-FileHash $tmp -Algorithm SHA256).Hash
+    if ($hash -ne $ModelSha256) {
+        Remove-Item $tmp -Force
+        throw "The downloaded model's fingerprint does not match ($hash). Not using it."
+    }
+    Move-Item $tmp $model -Force
+}
+Write-Host "Model OK (SHA-256 verified)"
+
+# ---- 4. shortcuts -------------------------------------------------------------
+Step "Adding Start menu and desktop shortcuts"
+$pyw = Join-Path (Split-Path $pyPath) 'pythonw.exe'      # runs the app without a console window
+if (-not (Test-Path $pyw)) { $pyw = $pyPath }
+$shell = New-Object -ComObject WScript.Shell
+foreach ($lnk in (Join-Path ([Environment]::GetFolderPath('Programs')) 'Hand Windows.lnk'),
+                 (Join-Path ([Environment]::GetFolderPath('Desktop'))  'Hand Windows.lnk')) {
+    $s = $shell.CreateShortcut($lnk)
+    $s.TargetPath       = $pyw
+    $s.Arguments        = '"' + (Join-Path $dir 'hand_windows.py') + '"'
+    $s.WorkingDirectory = $dir
+    $s.IconLocation     = (Join-Path $dir 'hand_windows.ico') + ',0'
+    $s.Description      = 'Control Windows with hand gestures through the webcam'
+    $s.Save()
+    Write-Host "  $lnk"
+}
+
+Write-Host ""
+Write-Host "Done! Open 'Hand Windows' from the Start menu or your desktop." -ForegroundColor Green
+Write-Host "Hand control only works while its camera window is open. Press Q in that window to close it."
+Write-Host "If you move this folder, run install.ps1 again from the new place."

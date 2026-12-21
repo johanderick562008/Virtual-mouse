@@ -1,0 +1,204 @@
+# ✋ Hand Windows
+
+**Control your Windows PC with hand gestures through your webcam, inspired by Apple Vision Pro.**
+
+Move the cursor with your open hand, pinch to click, pinch and move to drag windows, use a thumbs up to scroll, make a fist to minimize, and pinch with both hands to resize a window. No extra hardware is needed: any normal laptop webcam works.
+
+- 🔒 **Private:** everything runs on your own PC. No internet connection, no account, no images saved. See [Privacy & security](#-privacy--security).
+- ▶️ **Only when you want it:** hand control only works while the app is open. Close it, and the webcam turns off and nothing keeps running.
+- 🖐️ **Tuned on real hands:** the gesture limits were tuned on recordings of real hands, including fast "tap" pinches, slow pinches, drags, and gestures with the palm or the back of the hand towards the camera.
+
+---
+
+## 📥 Install (copy, paste, done)
+
+**You need:** Windows 10 or 11, a webcam, and **Python 3.9–3.12** (3.12 recommended).
+
+**1. Install Python** (skip this if you already have it). Open **PowerShell** (press `Win`, type *PowerShell*, press Enter), paste this and press Enter:
+
+```powershell
+winget install -e --id Python.Python.3.12
+```
+
+Then **close PowerShell and open it again**.
+
+**2. Download and install Hand Windows.** Paste this whole line into PowerShell and press Enter:
+
+```powershell
+cd $HOME; Invoke-WebRequest https://github.com/johanderick562008/Hand-gesture/archive/refs/heads/main.zip -OutFile Hand-gesture.zip; Expand-Archive Hand-gesture.zip -DestinationPath . -Force; Remove-Item Hand-gesture.zip; cd Hand-gesture-main; powershell -ExecutionPolicy Bypass -File .\install.ps1
+```
+
+<details>
+<summary>Prefer Command Prompt (cmd), or use git?</summary>
+
+**Command Prompt:** paste this one line:
+
+```bat
+cd /d %USERPROFILE% && powershell -NoProfile -Command "Invoke-WebRequest https://github.com/johanderick562008/Hand-gesture/archive/refs/heads/main.zip -OutFile Hand-gesture.zip; Expand-Archive Hand-gesture.zip -DestinationPath . -Force; Remove-Item Hand-gesture.zip" && cd Hand-gesture-main && powershell -ExecutionPolicy Bypass -File install.ps1
+```
+
+**git:**
+
+```powershell
+git clone https://github.com/johanderick562008/Hand-gesture.git; cd Hand-gesture; powershell -ExecutionPolicy Bypass -File .\install.ps1
+```
+</details>
+
+**What the installer does** (you can read it first: [`install.ps1`](install.ps1)):
+1. **Python:** finds Python 3.9–3.12.
+2. **Libraries:** installs the libraries in [`requirements.txt`](requirements.txt) for your Windows user only, with no administrator rights: MediaPipe, OpenCV and pywin32.
+3. **Model:** downloads Google's MediaPipe hand-tracking model from Google's official server and **checks its SHA-256 fingerprint**. If the file doesn't match exactly, it refuses to use it.
+4. **Shortcuts:** adds **Hand Windows** shortcuts to your Start menu and desktop.
+
+`-ExecutionPolicy Bypass` only applies to this one installer run. It does not change your PC's settings.
+
+**3. Start it:** open **Hand Windows** from the Start menu or the desktop icon.
+
+---
+
+## 🚀 Using it
+
+1. Open **Hand Windows**. A small camera window appears and stays on top.
+2. Sit about an arm's length from the webcam, with **good light on your hand** and your **palm facing the camera**.
+3. The grey box in the camera window is the area that maps to your screen. The yellow dot is the centre of your palm, and it moves the cursor.
+4. The camera window shows which gesture it sees (for example **PINCH** or **SCROLL UP**) and what it did (for example **Left click**).
+
+| Key (click the camera window first) | Action |
+|---|---|
+| **P** | Pause / resume. Your normal mouse works while paused |
+| **Q** or **Esc** | Quit. Closing the camera window also quits |
+
+---
+
+## 🖐️ Gesture manual
+
+### Pointing and clicking
+| Gesture | Action |
+|---|---|
+| ✋ **Open hand** or ☝️ **point with your index finger** | Move the cursor. It follows the centre of your palm |
+| 🤏 **Quick pinch**: tap your thumb and index fingertips together | **Left click** |
+| 🤏🤏 **Two quick pinches** | **Double click** |
+| 🖖 **Three fingers up** (index, middle, ring) | **Double click** |
+| 🤘 **Rock sign**: index and pinky up | **Right click** |
+
+### Dragging (like holding the mouse button)
+| Gesture | Action |
+|---|---|
+| 🤏 **Pinch and hold** (about half a second) | Presses and **holds the left mouse button** where you pinched |
+| 🤏➡️ **Pinch, then move your hand** | **Drags**: move windows by their title bar, files, text selections, sliders |
+| 🖐️ **Open your fingers** | Lets go (drop) |
+
+The cursor stays exactly where you pinched until your hand clearly moves. So a slow pinch that you release without moving is still a normal click, for example on taskbar icons.
+
+### Windows
+| Gesture | Action |
+|---|---|
+| ✊ **Fist** (all 5 fingers closed, thumb over the fingers), hold about 0.4 s | **Minimize** the window under the cursor |
+| 🤙 **Thumb and pinky out**, other three fingers closed, hold about 0.3 s | **Maximize** the window under the cursor. Works with the palm *or* the back of your hand towards the camera |
+| ✋⬅️ / ✋➡️ **Open palm, quick swipe left / right** | **Snap** the window to the left or right half of the screen |
+| ✋⬆️ **Open palm, quick swipe up** | **Maximize** the window |
+
+### Resizing with both hands
+| Gesture | Action |
+|---|---|
+| 🤏 🤏 **Pinch with both hands** over a window, **pull them apart** | Make the window **bigger** |
+| 🤏 🤏 Pinch with both hands, **push them together** | Make the window **smaller** |
+| Squeeze it small, then **let go** | **Minimize** (the camera window shows "Release to MINIMIZE") |
+| Stretch it to full screen, then **let go** | **Maximize** (shows "Release to MAXIMIZE") |
+
+### Scrolling
+| Gesture | Action |
+|---|---|
+| 👍 **Thumbs up** (other fingers folded) | **Scroll up** the window under the cursor. Hold to scroll faster |
+| 👎 **Thumbs down** | **Scroll down**. Hold to scroll faster |
+
+### Tips for best accuracy
+- **Light:** light on your hand matters most. Avoid a bright window behind you.
+- **Gesture shapes:** a thumbs up or down never counts as a fist, and a pinch never counts as a fist, so they can't minimize a window by accident.
+- **Repeating a shape:** finger-shape gestures (three fingers, rock sign, maximize sign) act **once**. Show an open hand or point before repeating one.
+- **Where gestures act:** gestures act where you were pointing *just before* your fingers moved, so small hand shifts while forming a gesture don't matter.
+- **Maximize sign:** keep your index finger down, otherwise it's the rock sign (right click).
+
+---
+
+## 🔒 Privacy & security
+
+Hand Windows was checked for privacy and security before release. What it does and doesn't do:
+
+| | |
+|---|---|
+| 📷 **Camera images stay on your PC** | Each frame is analysed in memory and shown only in the small camera window. **No photo or video is ever saved or sent anywhere.** |
+| 🌐 **No internet use** | The app has no networking code. While it runs, it opens **zero network connections** (checked with Windows' `Get-NetTCPConnection` / `Get-NetUDPEndpoint` on the running app). Hand tracking runs offline on your CPU. The only download is the hand-tracking model during installation, from Google's official server, with its fingerprint verified. |
+| ⏹️ **Runs only when you open it** | No background service, no auto-start with Windows, no tray program. Close the camera window (or press Q) and the app and camera stop completely. While the camera is on, Windows shows its usual camera-in-use indicator. |
+| 🎙️ **No microphone** | The app never uses the microphone. MediaPipe installs an audio library (`sounddevice`), but this app never opens it. |
+| 🧑‍💻 **No admin rights, no system changes** | It installs for your user only. The only changes it makes outside its folder are the two shortcuts, which `uninstall.ps1` removes. No registry edits, no drivers, no firewall changes. |
+| 🖱️ **Only mouse actions you make** | It only moves the cursor, clicks, scrolls, and moves, resizes, minimizes or maximizes windows, in response to your gestures. It never types or presses keys, never reads your screen, and never opens other apps' files. The only thing it reads from other windows is the **title** of the window it acts on, to show it in the camera window's status line (e.g. "Minimized: Notepad"), and that's never stored. It also can't control programs running as administrator (Windows blocks that). |
+| 🗂️ **What it writes to disk** | Nothing during normal use. If it crashes, it writes the error details to `hand_windows.log` in its folder. The optional calibration recordings (below) save only **numbers**: 21 hand-joint positions per frame, no images, in a local file you control. They're excluded from this repository. |
+| 🔍 **Open and readable** | The whole app is one readable Python file, [`hand_windows.py`](hand_windows.py). Libraries are pinned to tested versions in [`requirements.txt`](requirements.txt). |
+| 🛑 **Safe stop** | If the app closes for any reason while you're holding a pinch, it releases the mouse button, so the button never gets stuck. |
+
+---
+
+## 🗑️ Uninstall
+
+In the app folder, run:
+
+```powershell
+powershell -ExecutionPolicy Bypass -File .\uninstall.ps1
+```
+
+This removes the shortcuts. Then delete the folder. To also remove the libraries: `python -m pip uninstall mediapipe opencv-contrib-python`.
+
+---
+
+## 🛠️ Troubleshooting
+
+| Problem | Fix |
+|---|---|
+| "Could not open camera" | Close other apps using the webcam (Teams, Zoom, Camera). If you have two cameras, run `python hand_windows.py --camera 1` |
+| "Hand Windows is already running" | Only one copy can run, because two would fight over the camera. Look for the camera window |
+| Cursor shaky or slow | Add light on your hand. The fps counter in the camera window should show about 25–30 |
+| A window can't be moved or clicked | It's running as administrator (for example Task Manager). Windows blocks normal programs from controlling it |
+| `mediapipe` fails to load (*"blocked by your organization"* / Smart App Control) | Use the pinned `mediapipe==0.10.32` from `requirements.txt`. Newer builds may be blocked by Windows Smart App Control |
+| Python not found | Install it with `winget install -e --id Python.Python.3.12`, reopen PowerShell, and run the installer again |
+
+Check camera and model speed without controlling anything: `python hand_windows.py --selftest`.
+
+---
+
+## 🎛️ Advanced: tune it to your own hand
+
+All settings are at the top of [`hand_windows.py`](hand_windows.py), each with a comment. You can also record your own gestures and check how well they're recognised:
+
+| Command | What it records (saved as numbers only, on your PC) |
+|---|---|
+| `python hand_windows.py --record` | Each gesture for 3 s; prints the recognition rate per gesture (`--check` re-runs the report) |
+| `python hand_windows.py --record-taps` | Quick pinches, no pinching, quick pinches while moving |
+| `python hand_windows.py --record-all` | About 3 min: pinches low/high, slow pinches, drags, fist, thumbs, reaching the screen edges |
+| `python hand_windows.py --record-max` | About 1.5 min: maximize sign and rock sign (palm and back of hand), drags |
+
+Main settings:
+- **Screen area:** `BOX_X`, `BOX_Y`, the part of the camera image mapped to the screen.
+- **Cursor smoothness:** `FILTER_MIN_CUTOFF`, `FILTER_BETA`.
+- **Pinch and click:** `PINCH_ON`, `PINCH_OFF`, and `TAP_*` for quick pinch clicks.
+- **Dragging:** `DRAG_START` (how far you must move before a pinch drags) and `DRAG_CATCHUP_S`.
+- **Gesture limits:** `FIST_*`, `THUMB_DIR_MIN`, `PINKY_THUMB_MIN`.
+
+---
+
+## 📁 Files
+
+| File | Purpose |
+|---|---|
+| `hand_windows.py` | The app |
+| `install.ps1` / `uninstall.ps1` | Install (libraries, model, shortcuts) / remove the shortcuts |
+| `requirements.txt` | Python libraries, pinned to tested versions |
+| `start.bat` | Run with a console window showing messages |
+| `hand_windows.ico`, `hand_windows.png`, `make_icon.py` | App icon and the script that draws it |
+
+## 🙏 Built with
+- [MediaPipe](https://github.com/google-ai-edge/mediapipe) hand landmarker by Google (Apache 2.0)
+- [OpenCV](https://opencv.org/) for the camera
+- [pywin32](https://github.com/mhammond/pywin32) for mouse and window control
+
+Made by **Johan Derick**.

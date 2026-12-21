@@ -1,0 +1,4 @@
+mediapipe==0.10.32
+opencv-contrib-python==5.0.0.93
+pywin32>=306
+numpy
