@@ -58,12 +58,29 @@ BOX_Y = (0.27, 0.60)        # ... and to the screen height. From your recording:
                             # to ~0.22; below ~0.65 your hand starts leaving the camera view
 FILTER_MIN_CUTOFF = 1.0     # lower = steadier cursor when your hand is still
 FILTER_BETA = 0.02          # higher = less lag when you move fast
-PINCH_ON = 0.30             # thumb-index gap / hand size to start a pinch (3D, so tilt-proof). Higher
-                            # turns your quick taps into holds, so light taps are left to the tap detector
-PINCH_OFF = 0.50            # ... and to end it
-PINCH_INDEX_REACH = 0.60    # index tip-to-knuckle / hand size: your pinch measured 0.73-0.78, a hand
-                            # closing into a fist never above 0.56, so below this it isn't a pinch
-PINCH_INDEX_ANGLE = 90      # index bend (degrees) must be more open than this for a pinch
+# Pinch: thumb-index gap / hand size as SEEN IN THE PICTURE (2D). The model's 3D depth is a guess: your
+# touching fingers measured anywhere from 0.05 to 0.70 in 3D, but 0.03-0.20 in the picture.
+PINCH_ON = 0.25             # gap below this = fingers touch ...
+PINCH_DROP = 0.06           # ... and at least this much below the widest gap since the last pinch
+PINCH_OPEN_RISE = 0.10      # open again = gap this much above the tightest point of the pinch ...
+PINCH_OPEN_MIN = 0.26       # ... and above this
+PINCH_WIDE = 0.45           # above this the fingers are clearly apart
+PINCH_GAP_3D_MAX = 0.80     # fingers merely lined up with the camera (not touching) are further apart in 3D
+PINCH_REACH = 0.46          # index tip-to-knuckle / hand size: smaller = index curled into a fist, not a pinch
+PINCH_INDEX_MIN = 0.90      # index tip-to-wrist / middle-joint-to-wrist: smaller = index curling
+PINCH_INDEX_ANGLE = 92      # index bend (degrees) must be more open than this for a pinch
+PINCH_STAY_REACH = 0.36     # once pinching, your index may curl a bit more than that while you drag
+PINCH_STAY_ANGLE = 75
+PINCH_FIRM_S = 0.35         # a pinch held longer than this, or moved (DRAG_START), is a hold / drag: it only ends
+PINCH_FIRM_FRAMES = 3       # when the fingers stay clearly apart for this many frames, or slightly apart for
+PINCH_FIRM_SOFT = 5         # this many. A quick pinch ends at the first open frame, so clicks are instant
+PINCH_BLUR_STEP = 0.03      # palm moving more than this (fraction of the image) per frame = blurred picture: an
+PINCH_BLUR_WEIGHT = 0.4     # open frame then counts only this much, so moving fast never drops your window
+PINCH_WARY_FRAMES = 3       # coming out of another gesture (fist, thumbs up, peace sign...) or right after your
+                            # hand appears, the fingers brush past each other: then the touch must last this
+                            # many frames. From an open, pointing or relaxed hand a pinch counts at once
+PINCH_FIST_THUMB = 0.66     # all other fingers folded and thumb tip to pinky knuckle below this = a fist
+THUMB_AWAY = 0.50           # 3D thumb-index gap that counts as the thumb being away (thumbs up / down)
 EXT_STRAIGHT = 1.15         # finger tip-to-wrist / middle-joint-to-wrist: above = straight (yours: ~1.37)
 EXT_FOLDED = 0.88           # ... below = folded (yours: ~0.65); in between = half up (your ring in
                             # "three fingers" measured ~0.99)
@@ -75,29 +92,15 @@ FIST_HOLD_S = 0.4           # close all fingers this long to minimize
 FIST_THUMB_MAX = 0.85       # thumb tip to pinky knuckle / hand size: your fist 0.61-0.72, thumbs 1.2+
 FIST_INDEX_REACH = 0.55     # index tip to knuckle / hand size: your fist 0.26-0.51, pinch while dragging 0.5+
 FIST_AFTER_THUMB_S = 0.6    # no fist-minimize right after a pinch or thumbs up/down (hand passes through a fist)
-PINCH_STAY_REACH = 0.45     # once pinching, the pinch lasts while index reach stays above this ...
-PINCH_STAY_ANGLE = 80       # ... and the index middle joint stays more open than this (degrees)
 PINKY_THUMB_MIN = 0.75      # maximize sign: thumb tip to pinky knuckle / hand size (yours 0.75-1.5)
 THUMB_DIR_MIN = 0.55       # how vertical the thumb must point for thumbs up / down (1 = straight)
 DRAG_START = 0.07           # a held pinch must move the palm this far (fraction of the camera image) to
                             # drag; less = a click in place. Your pinches drift up to ~0.04, drags move 0.16+
 DRAG_CATCHUP_S = 0.25       # after a drag starts, the window catches up with your hand over this time
 TAP_MAX_S = 0.45            # pinch shorter than this = click; longer = press and hold
+TWO_HAND_AFTER_S = 0.20     # look for a second hand (resize) only once a pinch lasts this long: quick
+                            # pinches keep the fast one-hand detector
 DRAG_MOVE_MIN_S = 0.15      # a pinch must last this long before moving it can drag (quick taps never drag)
-# quick-pinch (tap) detector, tuned on your recorded taps: your quick taps often only close the
-# gap to 0.30-0.50 for 1-5 camera frames, so a tap = a sharp dip below your open-hand level
-TAP_ON = 0.50               # gap must drop below this ...
-TAP_DROP = 0.06             # ... and this far below your recent open-hand gap
-TAP_MIN_DEPTH = 0.10        # the dip must be at least this deep in total (filters out bounces)
-TAP_THUMB_MIN = 0.75        # thumb tip to pinky knuckle / hand size at the tap: your taps 0.79-1.25; a thumb
-                            # folded across the palm (pointing, peace sign, three fingers) is 0.60-0.71
-TAP_OPEN_HAND_GAP = 0.36   # with all fingers spread, a tap must close the gap below this (yours: 0.16-0.27)
-TAP_RISE = 0.06             # tap ends when the gap opens this much again ...
-TAP_OPEN = 0.42             # ... and is back above this (jitter inside a long pinch never ends it)
-TAP_REACH = 0.53            # index must stay out (not curled into a fist); your taps 0.57-0.79
-TAP_INDEX_MIN = 0.90        # index tip-to-wrist / middle-joint-to-wrist: lower = index curling (hand closing)
-TAP_GAP_S = 0.14            # minimum time between two taps (stops one tap counting twice); your fastest
-                            # double pinches were 0.16-0.19 s apart
 DOUBLE_TAP_PX = 90          # two pinch clicks within Windows' double-click time and this close on screen
                             # land on the same pixel, so Windows sees a real double click (your hand drifted
                             # 61-73 px between quick double pinches; separate clicks were 400+ px apart)
@@ -110,6 +113,7 @@ RESIZE_MIN_SCALE = 0.25     # smallest the window can be squeezed while resizing
 MINIMIZE_SCALE = 0.45       # squeeze below this (vs start size) and release -> minimize
 MIN_W, MIN_H = 320, 200     # never resize a window smaller than this (pixels)
 LOST_GRACE_S = 0.30         # keep state through brief tracking dropouts
+HELD_GRACE_S = 0.50         # ... longer while holding / dragging: fast moves blur the hand away for a moment
 DEADZONE_PX = 2.0           # ignore cursor shimmer smaller than this
 SETTLE_S = 0.12             # when a gesture starts, act where the cursor was this long before
 THUMB_OUT_ON = 0.85         # thumb tip to pinky knuckle / hand size: thumb counts as sticking out
@@ -159,6 +163,15 @@ def joint_angle(a, b, c):
     return math.degrees(math.acos(cos))
 
 
+def picture_gap(lm, aspect=CAM_W / CAM_H):
+    """Thumb-index gap as seen in the picture / hand size. Hand size = the largest of three palm
+    lengths, so a tilted or turned hand doesn't look small."""
+    def d(a, b):
+        return math.hypot((lm[a].x - lm[b].x) * aspect, lm[a].y - lm[b].y)
+    size = max(d(WRIST, MIDDLE_MCP), d(WRIST, INDEX_MCP), d(INDEX_MCP, PINKY_MCP) * 1.35, 1e-6)
+    return d(THUMB_TIP, INDEX_TIP) / size
+
+
 def features(wl):
     """Hand measurements from 3D world landmarks, all scaled by hand size (so distance-proof)."""
     size = max(d3(wl[WRIST], wl[MIDDLE_MCP]), 1e-6)
@@ -185,7 +198,44 @@ class HandReader:
     def reset(self):
         self.state = {f: "F" for f in FINGERS}   # S = straight, H = half up, F = folded
         self.pinching = False
+        self.pinch_min, self.pinch_t, self.open_frames, self.pinch_max = 9.0, 0.0, 0, 9.0
+        self.pinch_at = self.pinch_from = None
+        self.pose, self.pose_n, self.last_t, self.seen_n, self.touch_n, self.wary = "none", 0, -9.0, 0, 0, True
         self.thumb_out = False
+
+    def _pinch(self, f, gap, t, at=(0.0, 0.0)):
+        """Are thumb and index touching? The one place that decides it, for clicks, holds and drags.
+        gap: thumb-index gap in the picture, at: palm centre in the picture."""
+        step = math.dist(at, self.pinch_at or at)              # palm movement since the last frame
+        self.pinch_at = at
+        if not self.pinching:
+            self.pinch_max = max(self.pinch_max, gap)
+            folded = all(self.state[n] == "F" for n in ("middle", "ring", "pinky"))
+            if (gap < PINCH_ON and gap < self.pinch_max - PINCH_DROP and f["gap"] < PINCH_GAP_3D_MAX
+                    and f["index_reach"] > PINCH_REACH and f["index"] > PINCH_INDEX_MIN
+                    and f["index_angle"] > PINCH_INDEX_ANGLE
+                    and not (folded and f["thumb_reach"] < PINCH_FIST_THUMB)):
+                self.touch_n += 1
+                if self.touch_n < (PINCH_WARY_FRAMES if self.wary else 1):
+                    return False
+                self.pinching, self.pinch_min, self.pinch_t, self.open_frames = True, gap, t, 0
+                self.pinch_from = at
+            else:
+                self.touch_n = 0
+            return self.pinching
+        self.pinch_min = min(self.pinch_min, gap)
+        if f["index_reach"] < PINCH_STAY_REACH or f["index_angle"] < PINCH_STAY_ANGLE:
+            wide = is_open = True                              # the hand is closing into a fist
+        else:
+            wide = gap > PINCH_WIDE
+            is_open = wide or (gap > PINCH_OPEN_MIN and gap > self.pinch_min + PINCH_OPEN_RISE)
+        firm = t - self.pinch_t > PINCH_FIRM_S or math.dist(at, self.pinch_from) > DRAG_START
+        weight = PINCH_BLUR_WEIGHT if firm and step > PINCH_BLUR_STEP else 1
+        self.open_frames = self.open_frames + weight if is_open else 0
+        need = (PINCH_FIRM_FRAMES if wide else PINCH_FIRM_SOFT) if firm else 1
+        if self.open_frames >= need:
+            self.pinching, self.pinch_max, self.touch_n = False, gap, 0
+        return self.pinching
 
     def _finger_state(self, name, v):
         prev = self.state[name]
@@ -198,22 +248,28 @@ class HandReader:
         self.state[name] = new
         return new
 
-    def read(self, wl):
+    def read(self, wl, lm=None, t=0.0, aspect=CAM_W / CAM_H):
+        """Pose name for this frame. wl: 3D points, lm: the same points in the picture, t: time (s).
+        Without lm (old recordings) the 3D points seen from the front stand in for the picture."""
+        self.seen_n = 1 if t - self.last_t > 0.1 else self.seen_n + 1   # frames since the hand appeared
+        self.last_t = t
+        if self.touch_n == 0:       # judge by what the hand did before the fingers met
+            self.wary = (self.seen_n <= PINCH_WARY_FRAMES and t > 0) or \
+                        (self.pose_n >= PINCH_WARY_FRAMES and self.pose not in ("open", "point", "other", "pinch"))
+        pose = self._read(wl, lm, t, aspect)
+        self.pose_n = self.pose_n + 1 if pose == self.pose else 1
+        self.pose = pose
+        return pose
+
+    def _read(self, wl, lm=None, t=0.0, aspect=CAM_W / CAM_H):
         f = features(wl)
+        gap = picture_gap(lm, aspect) if lm else picture_gap(wl, 1.0)
         for name in FINGERS:
             self._finger_state(name, f[name])
 
         # pinch: thumb tip touching index tip, with the index NOT curled into the palm.
         # Other fingers can be straight or curled, however you naturally pinch.
-        if self.pinching:
-            # once pinching, stay pinching while moving: your index curls a little as you drag
-            # (reach ~0.5-0.6), which is still far from a real fist (~0.3-0.4)
-            self.pinching = (f["gap"] < PINCH_OFF and f["index_reach"] > PINCH_STAY_REACH
-                             and f["index_angle"] > PINCH_STAY_ANGLE)
-        else:
-            self.pinching = (f["gap"] < PINCH_ON and f["index_reach"] > PINCH_INDEX_REACH
-                             and f["index_angle"] > PINCH_INDEX_ANGLE)
-        if self.pinching:
+        if self._pinch(f, gap, t, palm_center(lm) if lm else (0.0, 0.0)):
             self.thumb_out = False
             return "pinch"
 
@@ -226,7 +282,7 @@ class HandReader:
         if M == R == P == "F" and I != "S":
             # closed hand (index folded or only half up): thumbs up / down, or a fist.
             # Thumbs up/down needs the thumb clearly away from the index (so a pinch never scrolls).
-            away = f["gap"] > PINCH_OFF and f["thumb_straight"] > 140
+            away = f["gap"] > THUMB_AWAY and f["thumb_straight"] > 140
             if self.thumb_out:
                 self.thumb_out = away and f["thumb_reach"] > THUMB_OUT_OFF
             else:
@@ -255,58 +311,6 @@ class HandReader:
             # index + pinky up: thumb tucked = rock sign (right click), thumb out = media sign
             return "media" if f["thumb_reach"] > MEDIA_THUMB_MIN and f["thumb_straight"] > 140 else "rock"
         return "other"     # (maximize needs the thumb out too: a pinky alone is too easy to do by accident)
-
-
-class TapDetector:
-    """Finds quick pinches (taps) from the thumb-index gap over time.
-
-    Fast taps are only 1-5 camera frames long and often don't look fully closed, so instead of
-    waiting for a firm, held pinch this looks for a sharp dip below the recent open-hand level that
-    springs back open within TAP_MAX_S."""
-
-    def __init__(self):
-        self.last_tap = -9.0
-        self.reset()
-
-    def reset(self):
-        self.base, self.start, self.min = None, None, 9.0
-
-    def update(self, t, f):
-        """Feed one frame's features. Returns the tap's start time when a tap completes, else None."""
-        g = f["gap"]
-        if self.start is None:
-            if self.base is None:
-                self.base = g
-            if g < TAP_ON and g < self.base - TAP_DROP and f["index_reach"] > TAP_REACH \
-                    and f["index"] > TAP_INDEX_MIN:
-                self.start, self.min, self.depth_base = t, g, self.base
-                self.open_hand = min(f["middle"], f["ring"], f["pinky"]) > 1.10
-                self.thumb_reach = f["thumb_reach"]
-                return None
-            self.base += (g - self.base) * 0.15        # follow your open-hand gap slowly
-            return None
-        if g < self.min:
-            self.min = g
-            # all of middle/ring/pinky straight = a spread hand: its taps close the gap properly
-            self.open_hand = min(f["middle"], f["ring"], f["pinky"]) > 1.10
-            self.thumb_reach = f["thumb_reach"]
-        if g > self.min + TAP_RISE and g > TAP_OPEN:   # sprang back open
-            start, self.start = self.start, None
-            self.base = g
-            deep_enough = not self.open_hand or self.min < TAP_OPEN_HAND_GAP
-            # a thumb folded across the palm (pointing, peace sign) passes the index without tapping
-            deep_enough = deep_enough and self.thumb_reach > TAP_THUMB_MIN
-            ok = (t - start <= TAP_MAX_S and self.depth_base - self.min >= TAP_MIN_DEPTH and deep_enough
-                  and start - self.last_tap >= TAP_GAP_S and f["index_reach"] > TAP_REACH
-                  and f["index"] > TAP_INDEX_MIN)
-            if ok:
-                self.last_tap = start
-                return start
-        return None
-
-    @property
-    def active(self):
-        return self.start is not None
 
 
 class OneEuro:
@@ -666,7 +670,7 @@ def record(camera, out_path, poses=RECORD_POSES, hold_s=3.0, skip_s=1.0, report=
                     for a, b in CONNECTIONS:
                         cv2.line(frame, (int(lm[a].x * fw), int(lm[a].y * fh)),
                                  (int(lm[b].x * fw), int(lm[b].y * fh)), (0, 255, 120), 2)
-                    seen = "reads as: " + reader.read(wl)
+                    seen = "reads as: " + reader.read(wl, lm, time.time(), fw / fh)
                     if phase == "hold it" and time.time() - t0 > skip_s:  # skip while the hand settles
                         samples.append({"want": key, "part": n, "t": time.time() - t_start,
                                         "world": [[p.x, p.y, p.z] for p in wl],
@@ -709,12 +713,14 @@ def check_samples(path):
     by_pose = {}
     for s in samples:
         if "world" in s:
-            by_pose.setdefault(s["want"], []).append([SimpleNamespace(x=x, y=y, z=z) for x, y, z in s["world"]])
+            by_pose.setdefault(s["want"], []).append((
+                [SimpleNamespace(x=x, y=y, z=z) for x, y, z in s["world"]],
+                [SimpleNamespace(x=p[0], y=p[1]) for p in s["img"]] if "img" in s else None, s.get("t", 0.0)))
     total_ok = total = 0
     for key, _ in RECORD_POSES:
         frames = by_pose.get(key, [])
         reader = HandReader()
-        got = Counter(reader.read(wl) for wl in frames)
+        got = Counter(reader.read(*frame) for frame in frames)
         ok = got.get(key, 0)
         total_ok, total = total_ok + ok, total + len(frames)
         pct = 100 * ok / len(frames) if frames else 0
@@ -736,7 +742,6 @@ def run(camera):
     own_hwnd = None
 
     reader, reader2 = HandReader(), HandReader()
-    tapper = TapDetector()
     fx, fy = OneEuro(), OneEuro()
     cursor = None                          # (x, y) ints on screen
     prev_center = None                     # palm centre of the controlling hand, to keep following it
@@ -749,9 +754,7 @@ def run(camera):
     cursor_hist = deque()                  # (time, (x, y)) of recent cursor positions
     anchor = None                          # where the current gesture began (before drift)
     scroll_acc, last_frame = 0.0, time.time()
-    tap_cooldown = 0.0                     # time before which a pinch may not press and hold
     last_click = (-9.0, (0, 0))            # time and place of the last pinch click
-    fallback_span = (-9.0, -9.0)           # time span of the last pinch clicked without the tap detector
     try:
         double_click_s = ctypes.windll.user32.GetDoubleClickTime() / 1000.0   # Windows setting (usually 0.5 s)
     except Exception:
@@ -791,7 +794,7 @@ def run(camera):
         media, peace_swiped = None, False
         peace_hist.clear()
         click_armed = True                 # hand left the view: the next finger shape acts again
-        reader.reset(); reader2.reset(); fx.reset(); fy.reset(); tapper.reset()
+        reader.reset(); reader2.reset(); fx.reset(); fy.reset();
         cursor = prev_center = anchor = None
         scroll_acc = 0.0
         cursor_hist.clear()
@@ -830,7 +833,7 @@ def run(camera):
         # two-hand detection (slower) only while pinching without the mouse button held:
         # a drag can't turn into a two-hand resize, so dragging gets the faster one-hand detector
         dragging = pinch is not None and pinch["down"]
-        detect = detect_two if stable == "pinch" and not dragging else detect_one
+        detect = detect_two if pinch is not None and not dragging and now - pinch["t"] > TWO_HAND_AFTER_S else detect_one
         hands = [] if paused else detect(frame)
         zooming = False
 
@@ -852,12 +855,15 @@ def run(camera):
 
             # --- pose, debounced ---
             feat = features(wl)
-            pose = reader.read(wl)
+            pose = reader.read(wl, lm, now, w / h)
             old_raw = raw
             if pose != raw:
                 raw, raw_since = pose, now
             held = now - raw_since
             if held >= POSE_HOLD_S:
+                stable = raw
+            # the reader already makes sure a pinch is a pinch: it starts and ends without waiting
+            if raw == "pinch" or stable == "pinch":
                 stable = raw
 
             # --- cursor: follows the palm only in cursor poses, frozen while forming other gestures ---
@@ -886,7 +892,7 @@ def run(camera):
             # --- two-hand pinch: resize the window (apart = bigger, together = smaller) ---
             other_pose = None
             if other:
-                other_pose = reader2.read(other[1])
+                other_pose = reader2.read(other[1], other[0], now, w / h)
                 other_seen = now
             else:
                 reader2.reset()
@@ -945,31 +951,17 @@ def run(camera):
                     status = f"Resized to {resize['scale'] * 100:.0f}%"
                 resize = None
 
-            # --- quick pinch (tap) = left click, found by the tap detector (works for very fast taps) ---
-            tap_start = tapper.update(now, feat)
-            if tap_start is not None and resize is None and not zooming and not pinch_was_zoom \
-                    and not (pinch is not None and pinch["down"]) \
-                    and not (fallback_span[0] <= tap_start <= fallback_span[1]):   # that pinch already clicked
-                at = (pinch["at"] if pinch is not None
-                      else cursor_before(tap_start - SETTLE_S, cursor))  # where you pointed before tapping
-                left_click(at)
-                tap_cooldown = now + 0.3      # the pinch is ending: don't also press-and-hold it
-                if pinch is not None:
-                    pinch["tapped"] = True
-
             # --- pinch and hold = press the left button where you pinched. The cursor stays put
             #     (hands drift while pinching) until you clearly move: then it drags. Letting go
             #     without moving is a normal click, so a slow pinch on the taskbar opens the app. ---
             if stable == "pinch" and not zooming and not pinch_was_zoom:
                 if pinch is None:
-                    t_began = raw_since if raw == "pinch" else now
-                    pinch = {"t": t_began, "c0": center, "start": (cx, cy), "at": anchor or (cx, cy), "down": False,
-                             "drag": False, "tapped": False}
+                    pinch = {"t": now, "c0": center, "start": (cx, cy), "at": anchor or (cx, cy), "down": False,
+                             "drag": False}
                 age = now - pinch["t"]
                 moved = math.dist(center, pinch["c0"])          # palm movement, fraction of the image
-                can_press = raw == "pinch" and not pinch["tapped"] and now > tap_cooldown
                 start_drag = moved > DRAG_START
-                if not pinch["down"] and can_press and (
+                if not pinch["down"] and (
                         age > TAP_MAX_S or (start_drag and age > DRAG_MOVE_MIN_S)):
                     safe(mouse_down, *pinch["at"])
                     pinch["down"] = True
@@ -978,7 +970,7 @@ def run(camera):
                     pinch["drag"] = True
                     pinch["from"], pinch["t_drag"] = (cx, cy), now
                     status = "Dragging - open fingers to drop"
-                if pinch["drag"]:
+                if pinch["drag"] and not reader.open_frames:   # fingers opening: stay, so it drops right here
                     # follow the hand from where you pinched. The distance moved before the drag
                     # began is caught up over DRAG_CATCHUP_S, so the window ends up under your hand
                     # instead of trailing behind it (no jump at the start either)
@@ -994,13 +986,11 @@ def run(camera):
                 if pinch is not None and pinch["down"]:
                     safe(mouse_up)
                     status = "Released" if pinch["drag"] else "Left click"
-                elif pinch is not None and not pinch["tapped"] and not pinch_was_zoom \
-                        and raw != "fist" and feat["index_reach"] > TAP_REACH and feat["index"] > TAP_INDEX_MIN:
-                    # a firm pinch, too short to hold, that the tap detector didn't take (e.g. it
-                    # opened slowly): still a click, where you pinched. Not if the hand is closing
+                elif pinch is not None and not pinch_was_zoom and raw != "fist" \
+                        and feat["index_reach"] > PINCH_REACH and feat["index"] > PINCH_INDEX_MIN:
+                    # opened again quickly: a click, where you pinched. Not if the hand is closing
                     # into a fist (index curling in)
                     left_click(pinch["at"])
-                    fallback_span = (pinch["t"] - 0.3, now + 0.3)   # the tap detector may still report it
                 pinch, pinch_was_zoom = None, False
 
             # --- clicks: fire once per gesture, re-armed by an open hand or pointing ---
@@ -1149,7 +1139,7 @@ def run(camera):
             label = "RESIZE" if zooming else LABELS.get(stable, "...")
             cv2.circle(frame, (int(center[0] * w), int(center[1] * h)), 8, (0, 255, 255), -1)
             cv2.putText(frame, label, (15, 75), cv2.FONT_HERSHEY_SIMPLEX, 1.1, (0, 255, 255), 3)
-        elif not paused and now - last_seen < LOST_GRACE_S:
+        elif not paused and now - last_seen < (HELD_GRACE_S if pinch is not None and pinch["down"] else LOST_GRACE_S):
             pass  # brief tracking dropout: keep grabs/resizes/cursor as they are
         else:
             if pinch is not None and pinch["down"]:
