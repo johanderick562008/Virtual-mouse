@@ -21,7 +21,7 @@ You need a **webcam**. The installer gets everything else (Python, libraries, th
 Open **Command Prompt**: press `Win`, type **cmd**, press Enter. Paste this line and press Enter:
 
 ```bat
-cd /d %USERPROFILE% && curl -L -o Hand-gesture.zip https://github.com/johanderick562008/Hand-gesture/archive/refs/heads/mac-linux.zip && tar -xf Hand-gesture.zip && del Hand-gesture.zip && cd Hand-gesture-mac-linux && install.bat
+cd /d %USERPROFILE% && curl -L -o Virtual-mouse.zip https://github.com/johanderick562008/Virtual-mouse/archive/refs/heads/mac-linux.zip && tar -xf Virtual-mouse.zip && del Virtual-mouse.zip && cd Virtual-mouse-mac-linux && install.bat
 ```
 
 Then open **Hand Windows** from the Start menu or the desktop icon.
@@ -31,7 +31,7 @@ Then open **Hand Windows** from the Start menu or the desktop icon.
 Open **Terminal** (press `Cmd + Space`, type **Terminal**, press Enter). Paste this line and press Enter:
 
 ```bash
-cd ~ && curl -L https://github.com/johanderick562008/Hand-gesture/archive/refs/heads/mac-linux.tar.gz | tar -xz && cd Hand-gesture-mac-linux && bash install.sh
+cd ~ && curl -L https://github.com/johanderick562008/Virtual-mouse/archive/refs/heads/mac-linux.tar.gz | tar -xz && cd Virtual-mouse-mac-linux && bash install.sh
 ```
 
 Then double-click **Hand Windows** on your desktop. The first time, macOS asks to let **Terminal** use the **camera** and **control your computer** (Accessibility): allow both, then start it again.
@@ -41,7 +41,7 @@ Then double-click **Hand Windows** on your desktop. The first time, macOS asks t
 Open a **terminal** (`Ctrl + Alt + T` on Ubuntu). Paste this line and press Enter. It asks for your password once, to install a few system packages:
 
 ```bash
-cd ~ && curl -L https://github.com/johanderick562008/Hand-gesture/archive/refs/heads/mac-linux.tar.gz | tar -xz && cd Hand-gesture-mac-linux && bash install.sh
+cd ~ && curl -L https://github.com/johanderick562008/Virtual-mouse/archive/refs/heads/mac-linux.tar.gz | tar -xz && cd Virtual-mouse-mac-linux && bash install.sh
 ```
 
 Then open **Hand Windows** from your app menu or desktop. **Ubuntu / Fedora users:** pick the **"Xorg"** session at the login screen (see [Which computers work](#-which-computers-work)).
@@ -65,7 +65,7 @@ Then open **Hand Windows** from your app menu or desktop. **Ubuntu / Fedora user
 5. **Model:** the same verified download as on Windows.
 6. **Launcher:** Mac: **Hand Windows** on your desktop. Linux: **Hand Windows** in your app menu and on your desktop.
 
-**With git:** `git clone -b mac-linux https://github.com/johanderick562008/Hand-gesture.git`, then run `install.bat` (Windows) or `bash install.sh` (Mac / Linux) in that folder.
+**With git:** `git clone -b mac-linux https://github.com/johanderick562008/Virtual-mouse.git`, then run `install.bat` (Windows) or `bash install.sh` (Mac / Linux) in that folder.
 </details>
 
 ### 🖥️ Which computers work
@@ -78,7 +78,7 @@ Then open **Hand Windows** from your app menu or desktop. **Ubuntu / Fedora user
 | **Linux, Xorg / X11** | 🧪 Experimental | Tested on a virtual X11 desktop with a real window manager: cursor, clicks, drag, scroll, back / forward, media keys, move / resize / snap / maximize / minimize all pass. Not yet tested with a real webcam on a Linux PC |
 | **Linux, Wayland** | ⚠️ Log in with Xorg | Wayland (the default on new Ubuntu and Fedora) doesn't let any app move the mouse or other windows. On the login screen click your name, then the ⚙️ gear, pick **"Ubuntu on Xorg"** (or "GNOME on Xorg" / "Plasma (X11)"), and log in |
 
-Tried it on a Mac or Linux? Please [open an issue](https://github.com/johanderick562008/Hand-gesture/issues) and say what worked and what didn't.
+Tried it on a Mac or Linux? Please [open an issue](https://github.com/johanderick562008/Virtual-mouse/issues) and say what worked and what didn't.
 
 ---
 
