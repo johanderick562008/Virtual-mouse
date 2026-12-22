@@ -1,4 +1,4 @@
-# ✋ Hand Windows
+# ✋ Virtual Mouse
 
 **Control your computer with hand gestures through your webcam, inspired by Apple Vision Pro. Windows, Mac and Linux.**
 
@@ -24,7 +24,7 @@ Open **Command Prompt**: press `Win`, type **cmd**, press Enter. Paste this line
 cd /d %USERPROFILE% && curl -L -o Virtual-mouse.zip https://github.com/johanderick562008/Virtual-mouse/archive/refs/heads/mac-linux.zip && tar -xf Virtual-mouse.zip && del Virtual-mouse.zip && cd Virtual-mouse-mac-linux && install.bat
 ```
 
-Then open **Hand Windows** from the Start menu or the desktop icon.
+Then open **Virtual Mouse** from the Start menu or the desktop icon.
 
 ### 🍎 Mac (Apple Silicon: M1, M2, M3, M4…)
 
@@ -34,7 +34,7 @@ Open **Terminal** (press `Cmd + Space`, type **Terminal**, press Enter). Paste t
 cd ~ && curl -L https://github.com/johanderick562008/Virtual-mouse/archive/refs/heads/mac-linux.tar.gz | tar -xz && cd Virtual-mouse-mac-linux && bash install.sh
 ```
 
-Then double-click **Hand Windows** on your desktop. The first time, macOS asks to let **Terminal** use the **camera** and **control your computer** (Accessibility): allow both, then start it again.
+Then double-click **Virtual Mouse** on your desktop. The first time, macOS asks to let **Terminal** use the **camera** and **control your computer** (Accessibility): allow both, then start it again.
 
 ### 🐧 Linux (Ubuntu, Debian, Fedora, Mint, Arch…, 64-bit)
 
@@ -44,7 +44,7 @@ Open a **terminal** (`Ctrl + Alt + T` on Ubuntu). Paste this line and press Ente
 cd ~ && curl -L https://github.com/johanderick562008/Virtual-mouse/archive/refs/heads/mac-linux.tar.gz | tar -xz && cd Virtual-mouse-mac-linux && bash install.sh
 ```
 
-Then open **Hand Windows** from your app menu or desktop. **Ubuntu / Fedora users:** pick the **"Xorg"** session at the login screen (see [Which computers work](#-which-computers-work)).
+Then open **Virtual Mouse** from your app menu or desktop. **Ubuntu / Fedora users:** pick the **"Xorg"** session at the login screen (see [Which computers work](#-which-computers-work)).
 
 <details>
 <summary>What the installers do (read them first if you like)</summary>
@@ -53,7 +53,7 @@ Then open **Hand Windows** from your app menu or desktop. **Ubuntu / Fedora user
 1. **Python:** finds Python 3.9–3.12. If there is none, installs **Python 3.12 for your user** (python.org's official package, through Windows' `winget`).
 2. **Libraries:** installs the libraries in [`requirements.txt`](requirements.txt): MediaPipe, OpenCV and pywin32.
 3. **Model:** downloads Google's hand-tracking model from Google's official server and **checks its SHA-256 fingerprint**. If it doesn't match exactly, it refuses to use it.
-4. **Shortcuts:** adds **Hand Windows** to your Start menu and desktop.
+4. **Shortcuts:** adds **Virtual Mouse** to your Start menu and desktop.
 
 `curl` and `tar` come with Windows 10 and 11. `-ExecutionPolicy Bypass` (inside `install.bat`) only applies to that one installer run and doesn't change your PC's settings.
 
@@ -63,7 +63,7 @@ Then open **Hand Windows** from your app menu or desktop. **Ubuntu / Fedora user
 3. **Python:** finds Python 3.9 or newer. On a Mac without it, installs Python 3.12 with Homebrew, or tells you where to get it.
 4. **Libraries:** installs [`requirements.txt`](requirements.txt) into a private folder (`.venv`) inside the app folder, so nothing else on your computer changes.
 5. **Model:** the same verified download as on Windows.
-6. **Launcher:** Mac: **Hand Windows** on your desktop. Linux: **Hand Windows** in your app menu and on your desktop.
+6. **Launcher:** Mac: **Virtual Mouse** on your desktop. Linux: **Virtual Mouse** in your app menu and on your desktop.
 
 **With git:** `git clone -b mac-linux https://github.com/johanderick562008/Virtual-mouse.git`, then run `install.bat` (Windows) or `bash install.sh` (Mac / Linux) in that folder.
 </details>
@@ -84,7 +84,7 @@ Tried it on a Mac or Linux? Please [open an issue](https://github.com/johanderic
 
 ## 🚀 Using it
 
-1. Open **Hand Windows**. A small camera window appears and stays on top (on some Linux desktops it may not stay on top).
+1. Open **Virtual Mouse**. A small camera window appears and stays on top (on some Linux desktops it may not stay on top).
 2. Sit about an arm's length from the webcam, with **good light on your hand** and your **palm facing the camera**.
 3. The grey box in the camera window is the area that maps to your screen. The yellow dot is the centre of your palm, and it moves the cursor.
 4. The camera window shows which gesture it sees (for example **PINCH** or **SCROLL UP**) and what it did (for example **Left click**).
@@ -171,7 +171,7 @@ These press your keyboard's media keys, so they work with any player: Spotify, Y
 
 ## 🔒 Privacy & security
 
-Hand Windows was checked for privacy and security before release. What it does and doesn't do:
+Virtual Mouse was checked for privacy and security before release. What it does and doesn't do:
 
 | | |
 |---|---|
@@ -183,8 +183,8 @@ Hand Windows was checked for privacy and security before release. What it does a
 | 🧑‍💻 **No admin rights, no system changes** | It installs for your user only. The only changes it makes outside its folder are the shortcuts / launchers, which the uninstaller removes. No registry edits, no drivers, no firewall changes. On Linux the installer uses `sudo` once, only to install Python and the graphics libraries with your package manager; the app itself never runs as administrator. |
 | 🍎 **Mac permissions** | macOS asks you to allow **Camera** and **Accessibility** (to move the mouse and windows) for Terminal. You can turn them off any time in System Settings > Privacy & Security. |
 | 🖱️ **Only mouse actions you make** | It only moves the cursor, clicks, scrolls, and moves, resizes, minimizes or maximizes windows, in response to your gestures. The only keys it ever presses are the **media keys** (volume, play / pause, next / previous track) when you make the 🤟 media sign. It never types text, never reads your screen, and never opens other apps' files. The only thing it reads from other windows is the **title** of the window it acts on, to show it in the camera window's status line (e.g. "Minimized: Notepad"), and that's never stored. It also can't control programs running as administrator (Windows blocks that). |
-| 🗂️ **What it writes to disk** | Nothing during normal use. If it crashes, it writes the error details to `hand_windows.log` in its folder. The optional calibration recordings (below) save only **numbers**: 21 hand-joint positions per frame, no images, in a local file you control. They're excluded from this repository. |
-| 🔍 **Open and readable** | The whole app is one readable Python file, [`hand_windows.py`](hand_windows.py). Libraries are pinned to tested versions in [`requirements.txt`](requirements.txt). |
+| 🗂️ **What it writes to disk** | Nothing during normal use. If it crashes, it writes the error details to `virtual_mouse.log` in its folder. The optional calibration recordings (below) save only **numbers**: 21 hand-joint positions per frame, no images, in a local file you control. They're excluded from this repository. |
+| 🔍 **Open and readable** | The whole app is one readable Python file, [`virtual_mouse.py`](virtual_mouse.py). Libraries are pinned to tested versions in [`requirements.txt`](requirements.txt). |
 | 🛑 **Safe stop** | If the app closes for any reason while you're holding a pinch, it releases the mouse button, so the button never gets stuck. |
 
 ---
@@ -201,34 +201,34 @@ Hand Windows was checked for privacy and security before release. What it does a
 
 | Problem | Fix |
 |---|---|
-| "Could not open camera" or "The camera isn't sending any picture" | Close other apps using the webcam (Teams, Zoom, Camera) and check the camera's privacy shutter or key. If you have two cameras, run `python hand_windows.py --camera 1` |
+| "Could not open camera" or "The camera isn't sending any picture" | Close other apps using the webcam (Teams, Zoom, Camera) and check the camera's privacy shutter or key. If you have two cameras, run `python virtual_mouse.py --camera 1` |
 | A gesture isn't recognised | Watch the label in the camera window: it shows what the app sees. Check the light and keep your whole hand in view. Everyone's hands are a little different: see **Advanced: tune it to your own hand** below |
-| "Hand Windows is already running" | Only one copy can run, because two would fight over the camera. Look for the camera window |
+| "Virtual Mouse is already running" | Only one copy can run, because two would fight over the camera. Look for the camera window |
 | Cursor shaky or slow | Add light on your hand. The fps counter in the camera window should show about 25–30 |
-| A window can't be moved or clicked | It's running as administrator (for example Task Manager or an installer). Windows blocks normal programs from controlling it on purpose. Use your normal mouse for those. Running Hand Windows itself as administrator is not recommended |
+| A window can't be moved or clicked | It's running as administrator (for example Task Manager or an installer). Windows blocks normal programs from controlling it on purpose. Use your normal mouse for those. Running Virtual Mouse itself as administrator is not recommended |
 | With several monitors the cursor feels too fast | The camera box is spread over all your screens. Move a little slower, or sit a bit further back so your hand covers more of the box |
 | `mediapipe` fails to load (*"blocked by your organization"* / Smart App Control) | Use the pinned `mediapipe==0.10.32` from `requirements.txt`. Newer builds may be blocked by Windows Smart App Control |
 | Python not found (Windows) | The installer installs it with `winget`. If that's not available, install Python 3.12 from python.org (tick *Add python.exe to PATH*), reopen Command Prompt and run the install line again |
-| Mac: nothing moves, or "needs your permission" | System Settings > Privacy & Security > **Accessibility**: turn on **Terminal**. For the camera: Privacy & Security > **Camera** > Terminal. Then start Hand Windows again |
+| Mac: nothing moves, or "needs your permission" | System Settings > Privacy & Security > **Accessibility**: turn on **Terminal**. For the camera: Privacy & Security > **Camera** > Terminal. Then start Virtual Mouse again |
 | Linux: "Your desktop is running Wayland" | Log out, choose the **Xorg** session on the login screen (gear icon), log in again |
-| Linux: no camera found | Check it works in another app (e.g. Cheese). Try `./hand-windows --camera 1` |
+| Linux: no camera found | Check it works in another app (e.g. Cheese). Try `./virtual-mouse --camera 1` |
 
-Check camera and model speed without controlling anything: `python hand_windows.py --selftest` (Mac / Linux: `./hand-windows --selftest` in the app folder).
+Check camera and model speed without controlling anything: `python virtual_mouse.py --selftest` (Mac / Linux: `./virtual-mouse --selftest` in the app folder).
 
 ---
 
 ## 🎛️ Advanced: tune it to your own hand
 
-All settings are at the top of [`hand_windows.py`](hand_windows.py), each with a comment. You can also record your own gestures and check how well they're recognised:
+All settings are at the top of [`virtual_mouse.py`](virtual_mouse.py), each with a comment. You can also record your own gestures and check how well they're recognised:
 
 | Command | What it records (saved as numbers only, on your computer) |
 |---|---|
-| `python hand_windows.py --record` | Each gesture for 3 s; prints the recognition rate per gesture (`--check` re-runs the report) |
-| `python hand_windows.py --record-taps` | Quick pinches, no pinching, quick pinches while moving |
-| `python hand_windows.py --record-all` | About 3 min: pinches low/high, slow pinches, drags, fist, thumbs, reaching the screen edges |
-| `python hand_windows.py --record-max` | About 1.5 min: maximize sign and rock sign (palm and back of hand), drags |
-| `python hand_windows.py --record-peace` | About 1.5 min: peace sign (palm and back of hand, from open hand and from pointing), three fingers |
-| `python hand_windows.py --record-media` | About 1.5 min: media sign (still, up/down, left/right), rock sign, peace-sign swipes |
+| `python virtual_mouse.py --record` | Each gesture for 3 s; prints the recognition rate per gesture (`--check` re-runs the report) |
+| `python virtual_mouse.py --record-taps` | Quick pinches, no pinching, quick pinches while moving |
+| `python virtual_mouse.py --record-all` | About 3 min: pinches low/high, slow pinches, drags, fist, thumbs, reaching the screen edges |
+| `python virtual_mouse.py --record-max` | About 1.5 min: maximize sign and rock sign (palm and back of hand), drags |
+| `python virtual_mouse.py --record-peace` | About 1.5 min: peace sign (palm and back of hand, from open hand and from pointing), three fingers |
+| `python virtual_mouse.py --record-media` | About 1.5 min: media sign (still, up/down, left/right), rock sign, peace-sign swipes |
 
 Main settings:
 - **Screen area:** `BOX_X`, `BOX_Y`, the part of the camera image mapped to the screen.
@@ -244,14 +244,14 @@ Main settings:
 
 | File | Purpose |
 |---|---|
-| `hand_windows.py` | The app: camera, hand tracking and all gestures (the same on every system) |
+| `virtual_mouse.py` | The app: camera, hand tracking and all gestures (the same on every system) |
 | `control_windows.py`, `control_mac.py`, `control_linux.py` | Mouse, keys and window control for each system |
 | `install.bat` / `uninstall.bat` (+ `.ps1`) | Windows: install (Python if needed, libraries, model, shortcuts) / remove the shortcuts |
 | `install.sh` / `uninstall.sh` | Mac and Linux: install / remove |
 | `requirements.txt` | Python libraries, pinned to tested versions |
 | `start.bat` | Run with a console window showing messages |
 | `LICENSE` | MIT License |
-| `hand_windows.ico`, `hand_windows.png`, `make_icon.py` | App icon and the script that draws it |
+| `virtual_mouse.ico`, `virtual_mouse.png`, `make_icon.py` | App icon and the script that draws it |
 
 ## 🙏 Built with
 - [MediaPipe](https://github.com/google-ai-edge/mediapipe) hand landmarker by Google (Apache 2.0)

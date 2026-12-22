@@ -1,4 +1,4 @@
-"""Windows: mouse, keys and window control for Hand Windows (pywin32)."""
+"""Windows: mouse, keys and window control for Virtual Mouse (pywin32)."""
 import ctypes
 import os
 import time
@@ -10,7 +10,7 @@ import win32gui
 
 NAME = "Windows"
 IGNORED_CLASSES = {"Progman", "WorkerW", "Shell_TrayWnd", "Shell_SecondaryTrayWnd"}
-APP_ID = "HandWindows.GestureControl"
+APP_ID = "VirtualMouse.GestureControl"
 
 MOUSEEVENTF_VIRTUALDESK = 0x4000
 MOUSEEVENTF_XDOWN, MOUSEEVENTF_XUP, XBUTTON1, XBUTTON2 = 0x0080, 0x0100, 1, 2
@@ -46,7 +46,7 @@ def double_click_time():
 
 def message_box(text, error=False):
     flags = win32con.MB_OK | (win32con.MB_ICONERROR if error else win32con.MB_ICONINFORMATION)
-    win32api.MessageBox(0, text, "Hand Windows", flags | win32con.MB_SETFOREGROUND)
+    win32api.MessageBox(0, text, "Virtual Mouse", flags | win32con.MB_SETFOREGROUND)
 
 
 _MUTEX = None
@@ -57,7 +57,7 @@ def single_instance():
     import win32event
     import winerror
     global _MUTEX
-    _MUTEX = win32event.CreateMutex(None, False, "Local\\HandWindowsGestureControl")
+    _MUTEX = win32event.CreateMutex(None, False, "Local\\VirtualMouseGestureControl")
     return win32api.GetLastError() != winerror.ERROR_ALREADY_EXISTS
 
 

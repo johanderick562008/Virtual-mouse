@@ -7,12 +7,12 @@ gesture_samples*.json
 replay_summary.json
 
 # local logs and caches
-hand_windows.log
+virtual_mouse.log
 err.txt
 __pycache__/
 *.pyc
 
 # Mac / Linux: private library folder and launcher made by install.sh
 .venv/
-hand-windows
+virtual-mouse
 *.download

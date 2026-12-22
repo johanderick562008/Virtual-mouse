@@ -1,4 +1,4 @@
-"""Linux (X11 / Xorg desktops): mouse, keys and window control for Hand Windows.
+"""Linux (X11 / Xorg desktops): mouse, keys and window control for Virtual Mouse.
 
 Uses python-xlib only (plain Python, nothing to compile): the XTEST extension for mouse and keys, and the
 standard EWMH window-manager messages for minimize / maximize / move / resize, which GNOME, KDE, Xfce,
@@ -20,7 +20,7 @@ from Xlib.ext import xtest
 from Xlib.protocol import event
 
 NAME = "Linux"
-OWN_TITLE_PREFIX = "Hand Windows ("
+OWN_TITLE_PREFIX = "Virtual Mouse ("
 _IGNORED_TYPES = {"_NET_WM_WINDOW_TYPE_DESKTOP", "_NET_WM_WINDOW_TYPE_DOCK"}
 # media keys (X keysyms)
 _KEYSYMS = {"volume_down": 0x1008FF11, "volume_up": 0x1008FF13, "play_pause": 0x1008FF14,
@@ -33,7 +33,7 @@ _FALLBACK = {"volume_up": [["pactl", "set-sink-volume", "@DEFAULT_SINK@", "+2%"]
 WAYLAND_MESSAGE = (
     "Your desktop is running Wayland, which doesn't allow apps to move the mouse or other windows.\n\n"
     "Log out, click your name, then click the gear icon (bottom right) and choose \"Ubuntu on Xorg\" "
-    "(or \"GNOME on Xorg\" / \"Plasma (X11)\"), log in, and open Hand Windows again.")
+    "(or \"GNOME on Xorg\" / \"Plasma (X11)\"), log in, and open Virtual Mouse again.")
 
 _d = None
 _held = False
@@ -76,13 +76,13 @@ def setup():
     if os.environ.get("XDG_SESSION_TYPE", "").lower() == "wayland":
         return WAYLAND_MESSAGE
     if not os.environ.get("DISPLAY"):
-        return "No graphical desktop (X11 display) found. Start Hand Windows from your desktop session."
+        return "No graphical desktop (X11 display) found. Start Virtual Mouse from your desktop session."
     try:
         d = _disp()
     except Exception as e:
         return f"Could not connect to the desktop (X11): {e}"
     if not d.has_extension("XTEST"):
-        return "Your X server has no XTEST extension, which Hand Windows needs to move the mouse."
+        return "Your X server has no XTEST extension, which Virtual Mouse needs to move the mouse."
     return None
 
 
@@ -95,8 +95,8 @@ def double_click_time():
 
 
 def message_box(text, error=False):
-    for tool in (["zenity", "--error" if error else "--info", "--title=Hand Windows", f"--text={text}"],
-                 ["kdialog", "--title", "Hand Windows", "--error" if error else "--msgbox", text]):
+    for tool in (["zenity", "--error" if error else "--info", "--title=Virtual Mouse", f"--text={text}"],
+                 ["kdialog", "--title", "Virtual Mouse", "--error" if error else "--msgbox", text]):
         if shutil.which(tool[0]):
             subprocess.run(tool)
             return
@@ -108,7 +108,7 @@ _LOCK = None
 
 def single_instance():
     global _LOCK
-    _LOCK = open(os.path.join(tempfile.gettempdir(), f"hand-windows-{os.getuid()}.lock"), "w")
+    _LOCK = open(os.path.join(tempfile.gettempdir(), f"virtual-mouse-{os.getuid()}.lock"), "w")
     try:
         fcntl.flock(_LOCK, fcntl.LOCK_EX | fcntl.LOCK_NB)
         return True

@@ -1,4 +1,4 @@
-"""Mac: mouse, keys and window control for Hand Windows.
+"""Mac: mouse, keys and window control for Virtual Mouse.
 
 Uses Apple's own interfaces through pyobjc: Quartz events for the mouse and keys, and the Accessibility
 API to minimize, maximize, move and resize other apps' windows. macOS asks once for permission:
@@ -22,9 +22,9 @@ _NX_KEYS = {"volume_up": 0, "volume_down": 1, "play_pause": 16, "next": 17, "pre
 _KEY_LEFT_BRACKET, _KEY_RIGHT_BRACKET = 33, 30      # Cmd+[ = back, Cmd+] = forward
 
 PERMISSION_MESSAGE = (
-    "Hand Windows needs your permission to move the mouse and windows.\n\n"
+    "Virtual Mouse needs your permission to move the mouse and windows.\n\n"
     "Open System Settings > Privacy & Security > Accessibility, turn on Terminal "
-    "(macOS may have opened this for you), then open Hand Windows again.")
+    "(macOS may have opened this for you), then open Virtual Mouse again.")
 
 _held = False
 _last_click = (0.0, (0, 0), None, 0)     # time, place, button, click count (for double clicks)
@@ -54,7 +54,7 @@ def double_click_time():
 def message_box(text, error=False):
     t = text.replace("\\", "\\\\").replace('"', '\\"')
     icon = "stop" if error else "note"
-    subprocess.run(["osascript", "-e", f'display dialog "{t}" with title "Hand Windows" '
+    subprocess.run(["osascript", "-e", f'display dialog "{t}" with title "Virtual Mouse" '
                                        f'buttons {{"OK"}} default button 1 with icon {icon}'], capture_output=True)
 
 
@@ -63,7 +63,7 @@ _LOCK = None
 
 def single_instance():
     global _LOCK
-    _LOCK = open(os.path.join(tempfile.gettempdir(), f"hand-windows-{os.getuid()}.lock"), "w")
+    _LOCK = open(os.path.join(tempfile.gettempdir(), f"virtual-mouse-{os.getuid()}.lock"), "w")
     try:
         fcntl.flock(_LOCK, fcntl.LOCK_EX | fcntl.LOCK_NB)
         return True

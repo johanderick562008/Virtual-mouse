@@ -1,11 +1,11 @@
 #!/usr/bin/env bash
-# Hand Windows installer for Mac and Linux (current user only).
+# Virtual Mouse installer for Mac and Linux (current user only).
 #   1. checks your computer (Apple Silicon Mac, or 64-bit Intel/AMD Linux)
 #   2. Linux: installs the few system packages it needs (asks for your password once)
 #   3. finds Python 3.9 or newer (Mac: installs Python 3.12 with Homebrew if you have it)
 #   4. installs the Python libraries in requirements.txt into a private folder (.venv) here
 #   5. downloads the MediaPipe hand-tracking model from Google and verifies its SHA-256 fingerprint
-#   6. adds a "Hand Windows" launcher (Linux: app menu + desktop, Mac: desktop)
+#   6. adds a "Virtual Mouse" launcher (Linux: app menu + desktop, Mac: desktop)
 # Run from this folder:  bash install.sh
 set -euo pipefail
 cd "$(dirname "$0")"
@@ -97,51 +97,54 @@ fi
 echo "Model OK (SHA-256 verified)"
 
 # ---- 6. launcher ----------------------------------------------------------------
-step "Adding the Hand Windows launcher"
-cat > "$DIR/hand-windows" <<EOF
+step "Adding the Virtual Mouse launcher"
+# the app's old name was Hand Windows: remove its launchers
+rm -f "$HOME/Desktop/Hand Windows.command" "$HOME/Desktop/hand-windows.desktop" \
+      "$HOME/.local/share/applications/hand-windows.desktop" "$DIR/hand-windows"
+cat > "$DIR/virtual-mouse" <<EOF
 #!/bin/sh
-# Starts Hand Windows (made by install.sh)
-cd "$DIR" && exec "$DIR/.venv/bin/python" "$DIR/hand_windows.py" "\$@"
+# Starts Virtual Mouse (made by install.sh)
+cd "$DIR" && exec "$DIR/.venv/bin/python" "$DIR/virtual_mouse.py" "\$@"
 EOF
-chmod +x "$DIR/hand-windows"
+chmod +x "$DIR/virtual-mouse"
 if [ "$OS" = "Darwin" ]; then
-    LAUNCHER="$HOME/Desktop/Hand Windows.command"
-    printf '#!/bin/sh\n"%s/hand-windows"\n' "$DIR" > "$LAUNCHER"
+    LAUNCHER="$HOME/Desktop/Virtual Mouse.command"
+    printf '#!/bin/sh\n"%s/virtual-mouse"\n' "$DIR" > "$LAUNCHER"
     chmod +x "$LAUNCHER"
     echo "  $LAUNCHER"
 else
     APPS="$HOME/.local/share/applications"; mkdir -p "$APPS"
-    cat > "$APPS/hand-windows.desktop" <<EOF
+    cat > "$APPS/virtual-mouse.desktop" <<EOF
 [Desktop Entry]
 Type=Application
-Name=Hand Windows
+Name=Virtual Mouse
 Comment=Control your computer with hand gestures through the webcam
-Exec="$DIR/hand-windows"
-Icon=$DIR/hand_windows.png
+Exec="$DIR/virtual-mouse"
+Icon=$DIR/virtual_mouse.png
 Terminal=false
 Categories=Utility;
 EOF
-    echo "  $APPS/hand-windows.desktop (app menu)"
+    echo "  $APPS/virtual-mouse.desktop (app menu)"
     DESK="$(command -v xdg-user-dir >/dev/null && xdg-user-dir DESKTOP || echo "$HOME/Desktop")"
     if [ -d "$DESK" ]; then
-        cp "$APPS/hand-windows.desktop" "$DESK/hand-windows.desktop"
-        chmod +x "$DESK/hand-windows.desktop"
-        command -v gio >/dev/null && gio set "$DESK/hand-windows.desktop" metadata::trusted true 2>/dev/null || true
-        echo "  $DESK/hand-windows.desktop (desktop)"
+        cp "$APPS/virtual-mouse.desktop" "$DESK/virtual-mouse.desktop"
+        chmod +x "$DESK/virtual-mouse.desktop"
+        command -v gio >/dev/null && gio set "$DESK/virtual-mouse.desktop" metadata::trusted true 2>/dev/null || true
+        echo "  $DESK/virtual-mouse.desktop (desktop)"
     fi
 fi
 
 printf '\n\033[1;32mDone!\033[0m '
 if [ "$OS" = "Darwin" ]; then
-    echo "Double-click 'Hand Windows' on your desktop, or run: $DIR/hand-windows"
+    echo "Double-click 'Virtual Mouse' on your desktop, or run: $DIR/virtual-mouse"
     echo "The first time, macOS asks to allow Terminal to use the camera and to control your computer"
     echo "(System Settings > Privacy & Security > Camera / Accessibility). Allow both, then start it again."
 else
-    echo "Open 'Hand Windows' from your app menu or desktop, or run: $DIR/hand-windows"
+    echo "Open 'Virtual Mouse' from your app menu or desktop, or run: $DIR/virtual-mouse"
     if [ "${XDG_SESSION_TYPE:-}" = "wayland" ]; then
         echo ""
         echo "Note: you are on a Wayland session, which doesn't let apps move the mouse or windows."
-        echo "Log out, pick 'Ubuntu on Xorg' (gear icon on the login screen), log in, then start Hand Windows."
+        echo "Log out, pick 'Ubuntu on Xorg' (gear icon on the login screen), log in, then start Virtual Mouse."
     fi
 fi
 echo "Hand control only works while its camera window is open. Press Q in that window to close it."

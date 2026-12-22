@@ -1,5 +1,5 @@
 """
-Hand Windows - control your computer with hand gestures through the webcam (Vision Pro style).
+Virtual Mouse - control your computer with hand gestures through the webcam (Vision Pro style).
 Windows, Mac and Linux: the gestures are the same everywhere (see control_*.py for each system).
 
 Gestures (palm facing the camera):
@@ -26,9 +26,9 @@ Gestures (palm facing the camera):
 
 Keys (click the preview window first):  P = pause / resume    Q or Esc = quit
 
-Run:  python hand_windows.py              normal
-      python hand_windows.py --selftest   check camera + model speed, controls nothing
-      python hand_windows.py --camera 1   use another camera
+Run:  python virtual_mouse.py              normal
+      python virtual_mouse.py --selftest   check camera + model speed, controls nothing
+      python virtual_mouse.py --camera 1   use another camera
 """
 
 import argparse
@@ -61,7 +61,7 @@ for _name in CONTROL_FUNCTIONS:     # app_init(), click(), window_at()... used b
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 MODEL_PATH = os.path.join(HERE, "hand_landmarker.task")
-PREVIEW_TITLE = "Hand Windows (P pause, Q quit)"
+PREVIEW_TITLE = "Virtual Mouse (P pause, Q quit)"
 
 # ---- tuning ---------------------------------------------------------------
 CAM_W, CAM_H, CAM_FPS = 640, 480, 30
@@ -572,7 +572,7 @@ def record(camera, out_path, poses=RECORD_POSES, hold_s=3.0, skip_s=1.0, report=
     import json
     cam = Camera(camera)
     detect = Detector(1)
-    title = "Hand Windows - recording your gestures (Q to stop)"
+    title = "Virtual Mouse - recording your gestures (Q to stop)"
     cv2.namedWindow(title, cv2.WINDOW_NORMAL)
     cv2.resizeWindow(title, 800, 600)
     keep_on_top(title)
@@ -745,7 +745,7 @@ def run(camera):
                 # opened but never sent a picture: usually another app (Zoom, Teams, Camera...) has it
                 cam.stop()
                 sys.exit("The camera isn't sending any picture.\n\nClose other apps that use the webcam "
-                         "(Zoom, Teams, Camera...), check the camera's privacy shutter, then open Hand Windows again."
+                         "(Zoom, Teams, Camera...), check the camera's privacy shutter, then open Virtual Mouse again."
                          + CAMERA_HINT)
             continue
         frame = cv2.flip(frame, 1)
@@ -1110,14 +1110,14 @@ def run(camera):
 
 
 # ---- app helpers -------------------------------------------------------------
-ICON_PATH = os.path.join(HERE, "hand_windows.ico")
-LOG_PATH = os.path.join(HERE, "hand_windows.log")
+ICON_PATH = os.path.join(HERE, "virtual_mouse.ico")
+LOG_PATH = os.path.join(HERE, "virtual_mouse.log")
 
 
 def main_app(camera):
     app_init()      # Windows: own taskbar entry
     if not single_instance():
-        message_box("Hand Windows is already running.\n\nLook for the camera preview window "
+        message_box("Virtual Mouse is already running.\n\nLook for the camera preview window "
                     "(press Q in it to quit).")
         return
     try:
@@ -1129,7 +1129,7 @@ def main_app(camera):
         import traceback
         with open(LOG_PATH, "a", encoding="utf-8") as fh_:
             fh_.write(time.strftime("\n--- %Y-%m-%d %H:%M:%S ---\n") + traceback.format_exc())
-        message_box(f"Hand Windows stopped because of an error.\n\nDetails were saved to:\n{LOG_PATH}",
+        message_box(f"Virtual Mouse stopped because of an error.\n\nDetails were saved to:\n{LOG_PATH}",
                     error=True)
     finally:
         # make sure the left mouse button is never left stuck down
