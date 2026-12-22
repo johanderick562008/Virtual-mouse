@@ -24,7 +24,7 @@ Gestures (palm facing the camera):
   Pinch and gestures act where you pointed just before your fingers moved.
   Three fingers, rock sign and call-me act once: show another gesture (or lower your hand) to repeat.
 
-Keys (click the preview window first):  P = pause / resume    Q or Esc = quit
+Keys (click the preview window first):  P = pause / resume    C = next camera (e.g. your phone)    Q or Esc = quit
 
 Run:  python virtual_mouse.py              normal
       python virtual_mouse.py --selftest   check camera + model speed, controls nothing
@@ -62,7 +62,8 @@ for _name in CONTROL_FUNCTIONS:     # app_init(), click(), window_at()... used b
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 MODEL_PATH = os.path.join(HERE, "hand_landmarker.task")
-PREVIEW_TITLE = "Virtual Mouse (P pause, Q quit)"
+PREVIEW_TITLE = "Virtual Mouse (P pause, C camera, Q quit)"
+CAMERA_FILE = os.path.join(HERE, "camera.txt")     # remembers the camera you chose with the C key
 
 # ---- tuning ---------------------------------------------------------------
 CAM_W, CAM_H, CAM_FPS = 640, 480, 30
@@ -127,6 +128,8 @@ MINIMIZE_SCALE = 0.45       # squeeze below this (vs start size) and release -> 
 MIN_W, MIN_H = 320, 200     # never resize a window smaller than this (pixels)
 LOST_GRACE_S = 0.30         # keep state through brief tracking dropouts
 HELD_GRACE_S = 0.50         # ... longer while holding / dragging: fast moves blur the hand away for a moment
+MAX_CAMERAS = 5             # camera numbers 0-4 are tried when you press C
+PHONE_WAIT_S = 60           # a phone used as a camera first asks you to allow it: wait this long
 CAMERA_LOST_S = 3.0         # no picture for this long (laptop slept, another app took the camera): reconnect
 DEADZONE_PX = 2.0           # ignore cursor shimmer smaller than this
 SETTLE_S = 0.12             # when a gesture starts, act where the cursor was this long before
@@ -487,6 +490,33 @@ class Camera:
         self.thread.join(1.0)                            # it closes the camera itself; never wait for good
 
 
+def saved_camera():
+    try:
+        with open(CAMERA_FILE) as f:
+            return max(int(f.read()), 0)
+    except (OSError, ValueError):
+        return 0
+
+
+def save_camera(index):
+    try:
+        with open(CAMERA_FILE, "w") as f:
+            f.write(str(index))
+    except OSError:
+        pass            # e.g. read-only folder: the choice just isn't remembered
+
+
+def open_camera(first):
+    """(camera, number) of the first camera that opens, starting at `first` and going round."""
+    problem = None
+    for index in [first % MAX_CAMERAS] + [(first + k) % MAX_CAMERAS for k in range(1, MAX_CAMERAS)]:
+        try:
+            return Camera(index), index
+        except SystemExit as e:
+            problem = problem or e
+    raise problem
+
+
 def make_landmarker(num_hands):
     if not os.path.exists(MODEL_PATH):
         sys.exit(f"Model file missing: {MODEL_PATH}\nSee README.md for how to get hand_landmarker.task.")
@@ -697,7 +727,7 @@ def run(camera):
     problem = setup()     # e.g. real pixel coordinates on scaled displays; Mac / Linux permission checks
     if problem:
         sys.exit(problem)
-    cam = Camera(camera)
+    cam, camera = open_camera(camera)
     detect_one = Detector(1)   # fast: used most of the time
     detect_two = Detector(2)   # slower: only while pinching, to find a second hand for zoom
 
@@ -745,6 +775,7 @@ def run(camera):
     media = None                           # dict while the media sign is held
     peace_hist, peace_swiped = deque(), False   # peace-sign swipe = back / forward
     paused = False
+    started = got_frame = time.time()
     status = "Show your hand"
     fid = 0
     fps_t, fps_n, fps = time.time(), 0, 0.0
@@ -770,17 +801,28 @@ def run(camera):
             safe(mouse_up)
             pinch["down"] = False
 
+    def switch_camera(index):
+        nonlocal cam, camera, fid, started, got_frame, status
+        reset_hand()
+        cam.stop()
+        old = camera
+        cam, camera = open_camera(index)
+        fid, started, got_frame = 0, time.time(), time.time()
+        save_camera(camera)
+        status = f"Camera {camera}" if camera != old else "No other camera found"
+
     def keys():
         """Handle the window's keys and X button; keeps the window alive. True = quit."""
         nonlocal paused, status
         key = cv2.waitKey(1) & 0xFF
+        if key == ord("c"):
+            switch_camera(camera + 1)
         if key == ord("p"):
             paused = not paused
             status = "PAUSED - press P" if paused else "Resumed"
         return key in (ord("q"), 27) or cv2.getWindowProperty(PREVIEW_TITLE, cv2.WND_PROP_VISIBLE) < 1
 
     print(__doc__)
-    started = got_frame = time.time()
     while True:
         fid, frame = cam.next(fid, 0.1)
         if frame is None:
@@ -790,12 +832,15 @@ def run(camera):
                     reset_hand()
                 view = np.zeros((CAM_H, CAM_W, 3), np.uint8)
                 for text, y in ((("Camera stopped - reconnecting..." if fid else "Starting the camera..."), 220),
-                                ("Press Q to quit", 270)):
+                                ("On a phone: tap its notification" if camera and not fid else "", 270),
+                                ("C = other camera   Q = quit", 320)):
                     cv2.putText(view, text, (40, y), cv2.FONT_HERSHEY_SIMPLEX, 0.9, (0, 255, 255), 2)
                 cv2.imshow(PREVIEW_TITLE, view)
             if keys():
                 break
-            if fid == 0 and time.time() - started > 8:
+            if fid == 0 and camera and time.time() - started > PHONE_WAIT_S:
+                switch_camera(0)                 # the phone never answered: back to the webcam
+            elif fid == 0 and not camera and time.time() - started > 8:
                 # opened but never sent a picture: usually another app (Zoom, Teams, Camera...) has it
                 cam.stop()
                 sys.exit("The camera isn't sending any picture.\n\nClose other apps that use the webcam "
@@ -1179,7 +1224,7 @@ def main_app(camera):
 
 if __name__ == "__main__":
     ap = argparse.ArgumentParser(description="Control windows with hand gestures.")
-    ap.add_argument("--camera", type=int, default=0, help="camera index (default 0)")
+    ap.add_argument("--camera", type=int, default=None, help="camera number (default: the one last chosen with C, else 0)")
     ap.add_argument("--selftest", action="store_true", help="check camera and model, control nothing")
     ap.add_argument("--record", action="store_true",
                     help="show each gesture for 3 s; saves gesture_samples.json and reports accuracy")
@@ -1195,6 +1240,8 @@ if __name__ == "__main__":
     ap.add_argument("--record-media", action="store_true",
                     help="media sign still/moving, rock sign, peace swipes; saves media_samples.json")
     args = ap.parse_args()
+    if args.camera is None:
+        args.camera = saved_camera()
     samples_path = os.path.join(HERE, "gesture_samples.json")
     if args.record_media:
         record(args.camera, os.path.join(HERE, "media_samples.json"), MEDIA_POSES, skip_s=0.5, report=False)

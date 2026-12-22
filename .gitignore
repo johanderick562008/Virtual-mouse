@@ -5,6 +5,7 @@ hand_landmarker.task
 *_samples.json
 gesture_samples*.json
 replay_summary.json
+camera.txt
 
 # local logs and caches
 virtual_mouse.log

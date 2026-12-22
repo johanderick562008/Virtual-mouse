@@ -84,6 +84,19 @@ def close_frozen(pid):
     return win32event.WaitForSingleObject(handle, 5000) == win32event.WAIT_OBJECT_0
 
 
+def outdated(pid):
+    """True if that copy was started before the app's files were last updated."""
+    import win32process
+    try:
+        handle = win32api.OpenProcess(win32con.PROCESS_QUERY_INFORMATION, False, pid)
+        started = win32process.GetProcessTimes(handle)["CreationTime"].timestamp()
+        here = os.path.dirname(os.path.abspath(__file__))
+        return any(started < os.path.getmtime(os.path.join(here, f))
+                   for f in ("virtual_mouse.py", "control_windows.py"))
+    except Exception:
+        return False
+
+
 def take_over(title):
     """Another copy is already open: show it, or if it froze offer to close it. True = start here."""
     copy = running_copy(title)
@@ -98,6 +111,12 @@ def take_over(title):
     if copy is None:
         return True                         # it closed in the meantime
     hwnd, pid, frozen = copy
+    if not frozen and outdated(pid):            # the app was updated: swap the old copy for this one
+        win32gui.PostMessage(hwnd, win32con.WM_CLOSE, 0, 0)
+        for _ in range(24):
+            time.sleep(0.25)
+            if single_instance():
+                return True
     if not frozen:
         try:
             win32gui.ShowWindow(hwnd, win32con.SW_RESTORE)
@@ -147,12 +166,35 @@ def desktop():
                                             # is left of / above the main one)
 
 
+_cursor_sent = None
+
+
 def set_cursor(x, y):
-    win32api.SetCursorPos((int(x), int(y)))
+    """Move the cursor with real mouse movement, so icons, buttons and the taskbar react to hovering
+    (they ignore a cursor that is merely placed somewhere)."""
+    global _cursor_sent
+    pos = (int(x), int(y))
+    try:
+        here = win32api.GetCursorPos()
+        if here != pos:
+            mouse_move(*pos)
+            if _cursor_sent is not None and here != _cursor_sent:
+                win32api.SetCursorPos(pos)      # the last move was refused (window running as
+                                                # administrator): placing the cursor still works there
+        _cursor_sent = pos
+    except Exception:
+        _cursor_sent = None                     # e.g. the screen is locked
+
+
+def aim(x, y):
+    """Put the cursor exactly here, right now (before pressing a button)."""
+    if win32api.GetCursorPos() != (x, y):
+        mouse_move(x, y)                        # so what's under it knows the mouse is there ...
+        win32api.SetCursorPos((x, y))           # ... and this makes sure of the exact spot
 
 
 def click(x, y, button="left", double=False):
-    win32api.SetCursorPos((x, y))
+    aim(x, y)
     if button == "right":
         down, up = win32con.MOUSEEVENTF_RIGHTDOWN, win32con.MOUSEEVENTF_RIGHTUP
     else:
@@ -165,7 +207,7 @@ def click(x, y, button="left", double=False):
 
 
 def mouse_down(x, y):
-    win32api.SetCursorPos((x, y))
+    aim(x, y)
     win32api.mouse_event(win32con.MOUSEEVENTF_LEFTDOWN, 0, 0, 0, 0)
 
 
@@ -173,7 +215,7 @@ def mouse_move(x, y):
     """Real mouse-move input (absolute, over every monitor), so drags work in every app."""
     l, t, sw, sh = desktop()
     win32api.mouse_event(win32con.MOUSEEVENTF_MOVE | win32con.MOUSEEVENTF_ABSOLUTE | MOUSEEVENTF_VIRTUALDESK,
-                         int((x - l) * 65535 / max(sw - 1, 1)), int((y - t) * 65535 / max(sh - 1, 1)), 0, 0)
+                         ((int(x) - l) * 65536 + sw - 1) // sw, ((int(y) - t) * 65536 + sh - 1) // sh, 0, 0)
 
 
 def mouse_up():

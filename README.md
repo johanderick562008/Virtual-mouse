@@ -92,6 +92,7 @@ Tried it on a Mac or Linux? Please [open an issue](https://github.com/johanderic
 | Key (click the camera window first) | Action |
 |---|---|
 | **P** | Pause / resume. Your normal mouse works while paused |
+| **C** | Switch to the next camera, for example your phone. Your choice is remembered |
 | **Q** or **Esc** | Quit. Closing the camera window also quits |
 
 ---
@@ -201,7 +202,7 @@ Virtual Mouse was checked for privacy and security before release. What it does 
 
 | Problem | Fix |
 |---|---|
-| "Could not open camera" or "The camera isn't sending any picture" | Close other apps using the webcam (Teams, Zoom, Camera) and check the camera's privacy shutter or key. If you have two cameras, run `python virtual_mouse.py --camera 1` |
+| "Could not open camera" or "The camera isn't sending any picture" | Close other apps using the webcam (Teams, Zoom, Camera) and check the camera's privacy shutter or key. If you have more than one camera, press **C** in the camera window to switch |
 | A gesture isn't recognised | Watch the label in the camera window: it shows what the app sees. Check the light and keep your whole hand in view. Everyone's hands are a little different: see **Advanced: tune it to your own hand** below |
 | "Virtual Mouse is already running" | Only one copy can run, because two would fight over the camera. Look for the camera window |
 | Cursor shaky or slow | Add light on your hand. The fps counter in the camera window should show about 25–30 |
@@ -211,7 +212,7 @@ Virtual Mouse was checked for privacy and security before release. What it does 
 | Python not found (Windows) | The installer installs it with `winget`. If that's not available, install Python 3.12 from python.org (tick *Add python.exe to PATH*), reopen Command Prompt and run the install line again |
 | Mac: nothing moves, or "needs your permission" | System Settings > Privacy & Security > **Accessibility**: turn on **Terminal**. For the camera: Privacy & Security > **Camera** > Terminal. Then start Virtual Mouse again |
 | Linux: "Your desktop is running Wayland" | Log out, choose the **Xorg** session on the login screen (gear icon), log in again |
-| Linux: no camera found | Check it works in another app (e.g. Cheese). Try `./virtual-mouse --camera 1` |
+| Linux: no camera found | Check it works in another app (e.g. Cheese). If you have more than one camera, press **C** in the camera window, or try `./virtual-mouse --camera 1` |
 
 Check camera and model speed without controlling anything: `python virtual_mouse.py --selftest` (Mac / Linux: `./virtual-mouse --selftest` in the app folder).
 
