@@ -23,7 +23,7 @@ Gestures (palm facing the camera):
   Pinch and gestures act where you pointed just before your fingers moved.
   Three fingers, rock sign and call-me act once: show another gesture (or lower your hand) to repeat.
 
-Keys (click the preview window first):  P = pause / resume    Q or Esc = quit
+Keys (click the preview window first):  P = pause / resume    C = next camera (e.g. your phone)    Q or Esc = quit
 
 Run:  python virtual_mouse.py              normal
       python virtual_mouse.py --selftest   check camera + model speed, controls nothing
@@ -50,7 +50,8 @@ from mediapipe.tasks.python import vision
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 MODEL_PATH = os.path.join(HERE, "hand_landmarker.task")
-PREVIEW_TITLE = "Virtual Mouse (P pause, Q quit)"
+PREVIEW_TITLE = "Virtual Mouse (P pause, C camera, Q quit)"
+CAMERA_FILE = os.path.join(HERE, "camera.txt")     # remembers the camera you chose with the C key
 
 # ---- tuning ---------------------------------------------------------------
 CAM_W, CAM_H, CAM_FPS = 640, 480, 30
@@ -115,6 +116,8 @@ MINIMIZE_SCALE = 0.45       # squeeze below this (vs start size) and release -> 
 MIN_W, MIN_H = 320, 200     # never resize a window smaller than this (pixels)
 LOST_GRACE_S = 0.30         # keep state through brief tracking dropouts
 HELD_GRACE_S = 0.50         # ... longer while holding / dragging: fast moves blur the hand away for a moment
+MAX_CAMERAS = 5             # camera numbers 0-4 are tried when you press C
+PHONE_WAIT_S = 60           # a phone used as a camera first asks you to allow it: wait this long
 CAMERA_LOST_S = 3.0         # no picture for this long (laptop slept, another app took the camera): reconnect
 DEADZONE_PX = 2.0           # ignore cursor shimmer smaller than this
 SETTLE_S = 0.12             # when a gesture starts, act where the cursor was this long before
@@ -411,8 +414,35 @@ def snap(hwnd, side):
     win32gui.SetWindowPos(hwnd, None, x, t, half, b - t, win32con.SWP_NOZORDER | win32con.SWP_NOACTIVATE)
 
 
+_cursor_sent = None
+
+
+def set_cursor(x, y):
+    """Move the cursor with real mouse movement, so icons, buttons and the taskbar react to hovering
+    (they ignore a cursor that is merely placed somewhere)."""
+    global _cursor_sent
+    pos = (int(x), int(y))
+    try:
+        here = win32api.GetCursorPos()
+        if here != pos:
+            mouse_move(*pos)
+            if _cursor_sent is not None and here != _cursor_sent:
+                win32api.SetCursorPos(pos)      # the last move was refused (window running as
+                                                # administrator): placing the cursor still works there
+        _cursor_sent = pos
+    except Exception:
+        _cursor_sent = None                     # e.g. the screen is locked
+
+
+def aim(x, y):
+    """Put the cursor exactly here, right now (before pressing a button)."""
+    if win32api.GetCursorPos() != (x, y):
+        mouse_move(x, y)                        # so what's under it knows the mouse is there ...
+        win32api.SetCursorPos((x, y))           # ... and this makes sure of the exact spot
+
+
 def click(x, y, button="left", double=False):
-    win32api.SetCursorPos((x, y))
+    aim(x, y)
     if button == "right":
         down, up = win32con.MOUSEEVENTF_RIGHTDOWN, win32con.MOUSEEVENTF_RIGHTUP
     else:
@@ -425,7 +455,7 @@ def click(x, y, button="left", double=False):
 
 
 def mouse_down(x, y):
-    win32api.SetCursorPos((x, y))
+    aim(x, y)
     win32api.mouse_event(win32con.MOUSEEVENTF_LEFTDOWN, 0, 0, 0, 0)
 
 
@@ -433,7 +463,7 @@ def mouse_move(x, y):
     """Real mouse-move input (absolute, over every monitor), so drags work in every app."""
     l, t, sw, sh = desktop()
     win32api.mouse_event(win32con.MOUSEEVENTF_MOVE | win32con.MOUSEEVENTF_ABSOLUTE | MOUSEEVENTF_VIRTUALDESK,
-                         int((x - l) * 65535 / max(sw - 1, 1)), int((y - t) * 65535 / max(sh - 1, 1)), 0, 0)
+                         ((int(x) - l) * 65536 + sw - 1) // sw, ((int(y) - t) * 65536 + sh - 1) // sh, 0, 0)
 
 
 def mouse_up():
@@ -553,6 +583,33 @@ class Camera:
     def stop(self):
         self.running = False
         self.thread.join(1.0)                            # it closes the camera itself; never wait for good
+
+
+def saved_camera():
+    try:
+        with open(CAMERA_FILE) as f:
+            return max(int(f.read()), 0)
+    except (OSError, ValueError):
+        return 0
+
+
+def save_camera(index):
+    try:
+        with open(CAMERA_FILE, "w") as f:
+            f.write(str(index))
+    except OSError:
+        pass            # e.g. read-only folder: the choice just isn't remembered
+
+
+def open_camera(first):
+    """(camera, number) of the first camera that opens, starting at `first` and going round."""
+    problem = None
+    for index in [first % MAX_CAMERAS] + [(first + k) % MAX_CAMERAS for k in range(1, MAX_CAMERAS)]:
+        try:
+            return Camera(index), index
+        except SystemExit as e:
+            problem = problem or e
+    raise problem
 
 
 def make_landmarker(num_hands):
@@ -763,7 +820,7 @@ def check_samples(path):
 # ---- main loop --------------------------------------------------------------
 def run(camera):
     ctypes.windll.shcore.SetProcessDpiAwareness(2)  # real pixel coordinates on scaled displays
-    cam = Camera(camera)
+    cam, camera = open_camera(camera)
     detect_one = Detector(1)   # fast: used most of the time
     detect_two = Detector(2)   # slower: only while pinching, to find a second hand for zoom
 
@@ -814,6 +871,7 @@ def run(camera):
     media = None                           # dict while the media sign is held
     peace_hist, peace_swiped = deque(), False   # peace-sign swipe = back / forward
     paused = False
+    started = got_frame = time.time()
     status = "Show your hand"
     fid = 0
     fps_t, fps_n, fps = time.time(), 0, 0.0
@@ -839,17 +897,28 @@ def run(camera):
             safe(mouse_up)
             pinch["down"] = False
 
+    def switch_camera(index):
+        nonlocal cam, camera, fid, started, got_frame, status
+        reset_hand()
+        cam.stop()
+        old = camera
+        cam, camera = open_camera(index)
+        fid, started, got_frame = 0, time.time(), time.time()
+        save_camera(camera)
+        status = f"Camera {camera}" if camera != old else "No other camera found"
+
     def keys():
         """Handle the window's keys and X button; keeps the window alive. True = quit."""
         nonlocal paused, status
         key = cv2.waitKey(1) & 0xFF
+        if key == ord("c"):
+            switch_camera(camera + 1)
         if key == ord("p"):
             paused = not paused
             status = "PAUSED - press P" if paused else "Resumed"
         return key in (ord("q"), 27) or cv2.getWindowProperty(PREVIEW_TITLE, cv2.WND_PROP_VISIBLE) < 1
 
     print(__doc__)
-    started = got_frame = time.time()
     while True:
         fid, frame = cam.next(fid, 0.1)
         if frame is None:
@@ -859,12 +928,15 @@ def run(camera):
                     reset_hand()
                 view = np.zeros((CAM_H, CAM_W, 3), np.uint8)
                 for text, y in ((("Camera stopped - reconnecting..." if fid else "Starting the camera..."), 220),
-                                ("Press Q to quit", 270)):
+                                ("On a phone: tap its notification" if camera and not fid else "", 270),
+                                ("C = other camera   Q = quit", 320)):
                     cv2.putText(view, text, (40, y), cv2.FONT_HERSHEY_SIMPLEX, 0.9, (0, 255, 255), 2)
                 cv2.imshow(PREVIEW_TITLE, view)
             if keys():
                 break
-            if fid == 0 and time.time() - started > 8:
+            if fid == 0 and camera and time.time() - started > PHONE_WAIT_S:
+                switch_camera(0)                 # the phone never answered: back to the webcam
+            elif fid == 0 and not camera and time.time() - started > 8:
                 # opened but never sent a picture: usually another app (Zoom, Teams, Camera...) has it
                 cam.stop()
                 sys.exit("The camera isn't sending any picture.\n\nClose other apps that use the webcam "
@@ -935,7 +1007,7 @@ def run(camera):
                 anchor = cursor_before(now - SETTLE_S, cursor)
                 if raw not in CURSOR_POSES:
                     cursor = anchor
-                    win32api.SetCursorPos(cursor)
+                    set_cursor(*cursor)
             elif raw in ("open", "point"):
                 anchor = None
             cx, cy = cursor
@@ -1183,9 +1255,9 @@ def run(camera):
                 if pinch is not None and pinch["drag"]:
                     pass                                   # mouse_move above places it
                 elif pinch is not None or raw == "pinch":
-                    win32api.SetCursorPos(pinch["at"] if pinch else (anchor or (cx, cy)))  # hold still
+                    set_cursor(*(pinch["at"] if pinch else (anchor or (cx, cy))))  # hold still
                 elif raw in CURSOR_POSES:
-                    win32api.SetCursorPos((cx, cy))
+                    set_cursor(cx, cy)
 
             label = "RESIZE" if zooming else LABELS.get(stable, "...")
             cv2.circle(frame, (int(center[0] * w), int(center[1] * h)), 8, (0, 255, 255), -1)
@@ -1270,6 +1342,17 @@ def close_frozen(pid):
     return win32event.WaitForSingleObject(handle, 5000) == win32event.WAIT_OBJECT_0
 
 
+def outdated(pid):
+    """True if that copy was started before this program file was last updated."""
+    import win32process
+    try:
+        handle = win32api.OpenProcess(win32con.PROCESS_QUERY_INFORMATION, False, pid)
+        started = win32process.GetProcessTimes(handle)["CreationTime"].timestamp()
+        return started < os.path.getmtime(os.path.abspath(__file__))
+    except Exception:
+        return False
+
+
 def take_over():
     """Another copy is already open: show it, or if it froze offer to close it. True = start here."""
     copy = running_copy()
@@ -1284,6 +1367,12 @@ def take_over():
     if copy is None:
         return True                         # it closed in the meantime
     hwnd, pid, frozen = copy
+    if not frozen and outdated(pid):            # the app was updated: swap the old copy for this one
+        win32gui.PostMessage(hwnd, win32con.WM_CLOSE, 0, 0)
+        for _ in range(24):
+            time.sleep(0.25)
+            if single_instance():
+                return True
     if not frozen:
         safe(win32gui.ShowWindow, hwnd, win32con.SW_RESTORE)
         safe(win32gui.SetForegroundWindow, hwnd)
@@ -1333,7 +1422,7 @@ def main_app(camera):
 
 if __name__ == "__main__":
     ap = argparse.ArgumentParser(description="Control windows with hand gestures.")
-    ap.add_argument("--camera", type=int, default=0, help="camera index (default 0)")
+    ap.add_argument("--camera", type=int, default=None, help="camera number (default: the one last chosen with C, else 0)")
     ap.add_argument("--selftest", action="store_true", help="check camera and model, control nothing")
     ap.add_argument("--record", action="store_true",
                     help="show each gesture for 3 s; saves gesture_samples.json and reports accuracy")
@@ -1349,6 +1438,8 @@ if __name__ == "__main__":
     ap.add_argument("--record-media", action="store_true",
                     help="media sign still/moving, rock sign, peace swipes; saves media_samples.json")
     args = ap.parse_args()
+    if args.camera is None:
+        args.camera = saved_camera()
     samples_path = os.path.join(HERE, "gesture_samples.json")
     if args.record_media:
         record(args.camera, os.path.join(HERE, "media_samples.json"), MEDIA_POSES, skip_s=0.5, report=False)

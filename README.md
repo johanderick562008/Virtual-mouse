@@ -62,6 +62,7 @@ git clone https://github.com/johanderick562008/Virtual-mouse.git && cd Virtual-m
 | Key (click the camera window first) | Action |
 |---|---|
 | **P** | Pause / resume. Your normal mouse works while paused |
+| **C** | Switch to the next camera, for example your phone. Your choice is remembered |
 | **Q** or **Esc** | Quit. Closing the camera window also quits |
 
 ---
@@ -168,7 +169,7 @@ Double-click `uninstall.bat` in the app folder (or run it from Command Prompt). 
 
 | Problem | Fix |
 |---|---|
-| "Could not open camera" or "The camera isn't sending any picture" | Close other apps using the webcam (Teams, Zoom, Camera) and check the camera's privacy shutter or key. If you have two cameras, run `python virtual_mouse.py --camera 1` |
+| "Could not open camera" or "The camera isn't sending any picture" | Close other apps using the webcam (Teams, Zoom, Camera) and check the camera's privacy shutter or key. If you have more than one camera, press **C** in the camera window to switch |
 | A gesture isn't recognised | Watch the label in the camera window: it shows what the app sees. Check the light and keep your whole hand in view. Everyone's hands are a little different: see **Advanced: tune it to your own hand** below |
 | "Virtual Mouse is already running" | Only one copy can run, because two would fight over the camera. Look for the camera window |
 | Cursor shaky or slow | Add light on your hand. The fps counter in the camera window should show about 25–30 |

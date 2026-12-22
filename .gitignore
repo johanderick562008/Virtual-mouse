@@ -11,3 +11,4 @@ virtual_mouse.log
 err.txt
 __pycache__/
 *.pyc
+camera.txt
