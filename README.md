@@ -19,7 +19,7 @@ Move the cursor with your open hand, pinch to click, pinch and move to drag wind
 **2.** Paste this line and press Enter:
 
 ```bat
-cd /d %USERPROFILE% && curl -L -o Hand-gesture.zip https://github.com/johanderick562008/Hand-gesture/archive/refs/heads/main.zip && tar -xf Hand-gesture.zip && del Hand-gesture.zip && cd Hand-gesture-main && install.bat
+cd /d %USERPROFILE% && curl -L -o Virtual-mouse.zip https://github.com/johanderick562008/Virtual-mouse/archive/refs/heads/main.zip && tar -xf Virtual-mouse.zip && del Virtual-mouse.zip && cd Virtual-mouse-main && install.bat
 ```
 
 **3.** Open **Hand Windows** from the Start menu or the desktop icon.
@@ -30,13 +30,13 @@ cd /d %USERPROFILE% && curl -L -o Hand-gesture.zip https://github.com/johanderic
 **PowerShell:**
 
 ```powershell
-cd $HOME; Invoke-WebRequest https://github.com/johanderick562008/Hand-gesture/archive/refs/heads/main.zip -OutFile Hand-gesture.zip; Expand-Archive Hand-gesture.zip -DestinationPath . -Force; Remove-Item Hand-gesture.zip; cd Hand-gesture-main; .\install.bat
+cd $HOME; Invoke-WebRequest https://github.com/johanderick562008/Virtual-mouse/archive/refs/heads/main.zip -OutFile Virtual-mouse.zip; Expand-Archive Virtual-mouse.zip -DestinationPath . -Force; Remove-Item Virtual-mouse.zip; cd Virtual-mouse-main; .\install.bat
 ```
 
 **git:**
 
 ```bat
-git clone https://github.com/johanderick562008/Hand-gesture.git && cd Hand-gesture && install.bat
+git clone https://github.com/johanderick562008/Virtual-mouse.git && cd Virtual-mouse && install.bat
 ```
 </details>
 
@@ -48,7 +48,7 @@ git clone https://github.com/johanderick562008/Hand-gesture.git && cd Hand-gestu
 
 `curl` and `tar` come with Windows 10 and 11. `install.bat` runs the PowerShell installer with `-ExecutionPolicy Bypass` for that one run only. It doesn't change your PC's settings.
 
-> 🍎🐧 **Mac or Linux?** Try the experimental [`mac-linux`](https://github.com/johanderick562008/Hand-gesture/tree/mac-linux) branch.
+> 🍎🐧 **Mac or Linux?** Try the experimental [`mac-linux`](https://github.com/johanderick562008/Virtual-mouse/tree/mac-linux) branch.
 
 ---
 
