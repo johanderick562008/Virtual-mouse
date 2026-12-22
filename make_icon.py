@@ -1,4 +1,4 @@
-"""Draws the Hand Windows app icon (hand_windows.ico + hand_windows.png)."""
+"""Draws the Virtual Mouse app icon (virtual_mouse.ico + virtual_mouse.png)."""
 import os
 from PIL import Image, ImageDraw, ImageFilter
 
@@ -50,7 +50,7 @@ d.ellipse((c[0] - 48, c[1] - 48, c[0] + 48, c[1] + 48), fill=(255, 214, 80, 255)
 d.ellipse((c[0] - 22, c[1] - 22, c[0] + 22, c[1] + 22), fill=white)
 
 icon = icon.resize((256, 256), Image.LANCZOS)
-icon.save(os.path.join(HERE, "hand_windows.png"))
-icon.save(os.path.join(HERE, "hand_windows.ico"),
+icon.save(os.path.join(HERE, "virtual_mouse.png"))
+icon.save(os.path.join(HERE, "virtual_mouse.ico"),
           sizes=[(16, 16), (24, 24), (32, 32), (48, 48), (64, 64), (128, 128), (256, 256)])
 print("icon written")

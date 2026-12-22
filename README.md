@@ -1,4 +1,4 @@
-# ✋ Hand Windows
+# ✋ Virtual Mouse
 
 **Control your Windows PC with hand gestures through your webcam, inspired by Apple Vision Pro.**
 
@@ -22,7 +22,7 @@ Move the cursor with your open hand, pinch to click, pinch and move to drag wind
 cd /d %USERPROFILE% && curl -L -o Virtual-mouse.zip https://github.com/johanderick562008/Virtual-mouse/archive/refs/heads/main.zip && tar -xf Virtual-mouse.zip && del Virtual-mouse.zip && cd Virtual-mouse-main && install.bat
 ```
 
-**3.** Open **Hand Windows** from the Start menu or the desktop icon.
+**3.** Open **Virtual Mouse** from the Start menu or the desktop icon.
 
 <details>
 <summary>Prefer PowerShell or git?</summary>
@@ -44,7 +44,7 @@ git clone https://github.com/johanderick562008/Virtual-mouse.git && cd Virtual-m
 1. **Python:** finds Python 3.9–3.12. If there is none, it installs **Python 3.12 for your user** (python.org's official package, through Windows' `winget`).
 2. **Libraries:** installs the libraries in [`requirements.txt`](requirements.txt): MediaPipe, OpenCV and pywin32.
 3. **Model:** downloads Google's MediaPipe hand-tracking model from Google's official server and **checks its SHA-256 fingerprint**. If the file doesn't match exactly, it refuses to use it.
-4. **Shortcuts:** adds **Hand Windows** shortcuts to your Start menu and desktop.
+4. **Shortcuts:** adds **Virtual Mouse** shortcuts to your Start menu and desktop.
 
 `curl` and `tar` come with Windows 10 and 11. `install.bat` runs the PowerShell installer with `-ExecutionPolicy Bypass` for that one run only. It doesn't change your PC's settings.
 
@@ -54,7 +54,7 @@ git clone https://github.com/johanderick562008/Virtual-mouse.git && cd Virtual-m
 
 ## 🚀 Using it
 
-1. Open **Hand Windows**. A small camera window appears and stays on top.
+1. Open **Virtual Mouse**. A small camera window appears and stays on top.
 2. Sit about an arm's length from the webcam, with **good light on your hand** and your **palm facing the camera**.
 3. The grey box in the camera window is the area that maps to your screen. The yellow dot is the centre of your palm, and it moves the cursor.
 4. The camera window shows which gesture it sees (for example **PINCH** or **SCROLL UP**) and what it did (for example **Left click**).
@@ -141,7 +141,7 @@ These press your keyboard's media keys, so they work with any player: Spotify, Y
 
 ## 🔒 Privacy & security
 
-Hand Windows was checked for privacy and security before release. What it does and doesn't do:
+Virtual Mouse was checked for privacy and security before release. What it does and doesn't do:
 
 | | |
 |---|---|
@@ -152,8 +152,8 @@ Hand Windows was checked for privacy and security before release. What it does a
 | 🎙️ **No microphone** | The app never uses the microphone. MediaPipe installs an audio library (`sounddevice`), but this app never opens it. |
 | 🧑‍💻 **No admin rights, no system changes** | It installs for your user only. The only changes it makes outside its folder are the two shortcuts, which `uninstall.ps1` removes. No registry edits, no drivers, no firewall changes. |
 | 🖱️ **Only mouse actions you make** | It only moves the cursor, clicks, scrolls, and moves, resizes, minimizes or maximizes windows, in response to your gestures. The only keys it ever presses are the **media keys** (volume, play / pause, next / previous track) when you make the 🤟 media sign. It never types text, never reads your screen, and never opens other apps' files. The only thing it reads from other windows is the **title** of the window it acts on, to show it in the camera window's status line (e.g. "Minimized: Notepad"), and that's never stored. It also can't control programs running as administrator (Windows blocks that). |
-| 🗂️ **What it writes to disk** | Nothing during normal use. If it crashes, it writes the error details to `hand_windows.log` in its folder. The optional calibration recordings (below) save only **numbers**: 21 hand-joint positions per frame, no images, in a local file you control. They're excluded from this repository. |
-| 🔍 **Open and readable** | The whole app is one readable Python file, [`hand_windows.py`](hand_windows.py). Libraries are pinned to tested versions in [`requirements.txt`](requirements.txt). |
+| 🗂️ **What it writes to disk** | Nothing during normal use. If it crashes, it writes the error details to `virtual_mouse.log` in its folder. The optional calibration recordings (below) save only **numbers**: 21 hand-joint positions per frame, no images, in a local file you control. They're excluded from this repository. |
+| 🔍 **Open and readable** | The whole app is one readable Python file, [`virtual_mouse.py`](virtual_mouse.py). Libraries are pinned to tested versions in [`requirements.txt`](requirements.txt). |
 | 🛑 **Safe stop** | If the app closes for any reason while you're holding a pinch, it releases the mouse button, so the button never gets stuck. |
 
 ---
@@ -168,31 +168,31 @@ Double-click `uninstall.bat` in the app folder (or run it from Command Prompt). 
 
 | Problem | Fix |
 |---|---|
-| "Could not open camera" or "The camera isn't sending any picture" | Close other apps using the webcam (Teams, Zoom, Camera) and check the camera's privacy shutter or key. If you have two cameras, run `python hand_windows.py --camera 1` |
+| "Could not open camera" or "The camera isn't sending any picture" | Close other apps using the webcam (Teams, Zoom, Camera) and check the camera's privacy shutter or key. If you have two cameras, run `python virtual_mouse.py --camera 1` |
 | A gesture isn't recognised | Watch the label in the camera window: it shows what the app sees. Check the light and keep your whole hand in view. Everyone's hands are a little different: see **Advanced: tune it to your own hand** below |
-| "Hand Windows is already running" | Only one copy can run, because two would fight over the camera. Look for the camera window |
+| "Virtual Mouse is already running" | Only one copy can run, because two would fight over the camera. Look for the camera window |
 | Cursor shaky or slow | Add light on your hand. The fps counter in the camera window should show about 25–30 |
-| A window can't be moved or clicked | It's running as administrator (for example Task Manager or an installer). Windows blocks normal programs from controlling it on purpose. Use your normal mouse for those. Running Hand Windows itself as administrator is not recommended |
+| A window can't be moved or clicked | It's running as administrator (for example Task Manager or an installer). Windows blocks normal programs from controlling it on purpose. Use your normal mouse for those. Running Virtual Mouse itself as administrator is not recommended |
 | With several monitors the cursor feels too fast | The camera box is spread over all your screens. Move a little slower, or sit a bit further back so your hand covers more of the box |
 | `mediapipe` fails to load (*"blocked by your organization"* / Smart App Control) | Use the pinned `mediapipe==0.10.32` from `requirements.txt`. Newer builds may be blocked by Windows Smart App Control |
 | Python not found | The installer installs it with `winget`. If that isn't available on your PC, install Python 3.12 from [python.org](https://www.python.org/downloads/windows/) (tick *Add python.exe to PATH*), reopen Command Prompt and run the install line again |
 
-Check camera and model speed without controlling anything: `python hand_windows.py --selftest`.
+Check camera and model speed without controlling anything: `python virtual_mouse.py --selftest`.
 
 ---
 
 ## 🎛️ Advanced: tune it to your own hand
 
-All settings are at the top of [`hand_windows.py`](hand_windows.py), each with a comment. You can also record your own gestures and check how well they're recognised:
+All settings are at the top of [`virtual_mouse.py`](virtual_mouse.py), each with a comment. You can also record your own gestures and check how well they're recognised:
 
 | Command | What it records (saved as numbers only, on your PC) |
 |---|---|
-| `python hand_windows.py --record` | Each gesture for 3 s; prints the recognition rate per gesture (`--check` re-runs the report) |
-| `python hand_windows.py --record-taps` | Quick pinches, no pinching, quick pinches while moving |
-| `python hand_windows.py --record-all` | About 3 min: pinches low/high, slow pinches, drags, fist, thumbs, reaching the screen edges |
-| `python hand_windows.py --record-max` | About 1.5 min: maximize sign and rock sign (palm and back of hand), drags |
-| `python hand_windows.py --record-peace` | About 1.5 min: peace sign (palm and back of hand, from open hand and from pointing), three fingers |
-| `python hand_windows.py --record-media` | About 1.5 min: media sign (still, up/down, left/right), rock sign, peace-sign swipes |
+| `python virtual_mouse.py --record` | Each gesture for 3 s; prints the recognition rate per gesture (`--check` re-runs the report) |
+| `python virtual_mouse.py --record-taps` | Quick pinches, no pinching, quick pinches while moving |
+| `python virtual_mouse.py --record-all` | About 3 min: pinches low/high, slow pinches, drags, fist, thumbs, reaching the screen edges |
+| `python virtual_mouse.py --record-max` | About 1.5 min: maximize sign and rock sign (palm and back of hand), drags |
+| `python virtual_mouse.py --record-peace` | About 1.5 min: peace sign (palm and back of hand, from open hand and from pointing), three fingers |
+| `python virtual_mouse.py --record-media` | About 1.5 min: media sign (still, up/down, left/right), rock sign, peace-sign swipes |
 
 Main settings:
 - **Screen area:** `BOX_X`, `BOX_Y`, the part of the camera image mapped to the screen.
@@ -208,12 +208,12 @@ Main settings:
 
 | File | Purpose |
 |---|---|
-| `hand_windows.py` | The app |
+| `virtual_mouse.py` | The app |
 | `install.bat` / `uninstall.bat` (run `install.ps1` / `uninstall.ps1`) | Install (Python if needed, libraries, model, shortcuts) / remove the shortcuts |
 | `requirements.txt` | Python libraries, pinned to tested versions |
 | `start.bat` | Run with a console window showing messages |
 | `LICENSE` | MIT License |
-| `hand_windows.ico`, `hand_windows.png`, `make_icon.py` | App icon and the script that draws it |
+| `virtual_mouse.ico`, `virtual_mouse.png`, `make_icon.py` | App icon and the script that draws it |
 
 ## 🙏 Built with
 - [MediaPipe](https://github.com/google-ai-edge/mediapipe) hand landmarker by Google (Apache 2.0)

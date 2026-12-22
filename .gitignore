@@ -7,7 +7,7 @@ gesture_samples*.json
 replay_summary.json
 
 # local logs and caches
-hand_windows.log
+virtual_mouse.log
 err.txt
 __pycache__/
 *.pyc

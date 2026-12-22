@@ -1,8 +1,8 @@
-# Hand Windows installer (current user only, no admin rights needed).
+# Virtual Mouse installer (current user only, no admin rights needed).
 #   1. finds Python 3.9 - 3.12 (if there is none, installs Python 3.12 for your user with winget)
 #   2. installs the Python libraries listed in requirements.txt (for your user only)
 #   3. downloads the MediaPipe hand-tracking model from Google and verifies its SHA-256 fingerprint
-#   4. adds "Hand Windows" shortcuts to the Start menu and the desktop
+#   4. adds "Virtual Mouse" shortcuts to the Start menu and the desktop
 # Run from this folder:  install.bat   (or: powershell -ExecutionPolicy Bypass -File .\install.ps1)
 $ErrorActionPreference = 'Stop'
 $dir = $PSScriptRoot
@@ -67,20 +67,24 @@ Write-Host "Model OK (SHA-256 verified)"
 Step "Adding Start menu and desktop shortcuts"
 $pyw = Join-Path (Split-Path $pyPath) 'pythonw.exe'      # runs the app without a console window
 if (-not (Test-Path $pyw)) { $pyw = $pyPath }
+foreach ($folder in 'Programs', 'Desktop') {               # the app's old name was Hand Windows
+    $old = Join-Path ([Environment]::GetFolderPath($folder)) 'Hand Windows.lnk'
+    if (Test-Path $old) { Remove-Item $old -Force; Write-Host "  removed old shortcut $old" }
+}
 $shell = New-Object -ComObject WScript.Shell
-foreach ($lnk in (Join-Path ([Environment]::GetFolderPath('Programs')) 'Hand Windows.lnk'),
-                 (Join-Path ([Environment]::GetFolderPath('Desktop'))  'Hand Windows.lnk')) {
+foreach ($lnk in (Join-Path ([Environment]::GetFolderPath('Programs')) 'Virtual Mouse.lnk'),
+                 (Join-Path ([Environment]::GetFolderPath('Desktop'))  'Virtual Mouse.lnk')) {
     $s = $shell.CreateShortcut($lnk)
     $s.TargetPath       = $pyw
-    $s.Arguments        = '"' + (Join-Path $dir 'hand_windows.py') + '"'
+    $s.Arguments        = '"' + (Join-Path $dir 'virtual_mouse.py') + '"'
     $s.WorkingDirectory = $dir
-    $s.IconLocation     = (Join-Path $dir 'hand_windows.ico') + ',0'
+    $s.IconLocation     = (Join-Path $dir 'virtual_mouse.ico') + ',0'
     $s.Description      = 'Control Windows with hand gestures through the webcam'
     $s.Save()
     Write-Host "  $lnk"
 }
 
 Write-Host ""
-Write-Host "Done! Open 'Hand Windows' from the Start menu or your desktop." -ForegroundColor Green
+Write-Host "Done! Open 'Virtual Mouse' from the Start menu or your desktop." -ForegroundColor Green
 Write-Host "Hand control only works while its camera window is open. Press Q in that window to close it."
 Write-Host "If you move this folder, run install.bat again from the new place."

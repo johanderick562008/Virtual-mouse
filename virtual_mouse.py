@@ -1,5 +1,5 @@
 """
-Hand Windows - control Windows with hand gestures through the webcam (Vision Pro style).
+Virtual Mouse - control Windows with hand gestures through the webcam (Vision Pro style).
 
 Gestures (palm facing the camera):
   Open hand or point (index up) -> move the cursor (follows the centre of your palm)
@@ -25,9 +25,9 @@ Gestures (palm facing the camera):
 
 Keys (click the preview window first):  P = pause / resume    Q or Esc = quit
 
-Run:  python hand_windows.py              normal
-      python hand_windows.py --selftest   check camera + model speed, controls nothing
-      python hand_windows.py --camera 1   use another camera
+Run:  python virtual_mouse.py              normal
+      python virtual_mouse.py --selftest   check camera + model speed, controls nothing
+      python virtual_mouse.py --camera 1   use another camera
 """
 
 import argparse
@@ -49,7 +49,7 @@ from mediapipe.tasks.python import vision
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 MODEL_PATH = os.path.join(HERE, "hand_landmarker.task")
-PREVIEW_TITLE = "Hand Windows (P pause, Q quit)"
+PREVIEW_TITLE = "Virtual Mouse (P pause, Q quit)"
 
 # ---- tuning ---------------------------------------------------------------
 CAM_W, CAM_H, CAM_FPS = 640, 480, 30
@@ -640,7 +640,7 @@ def record(camera, out_path, poses=RECORD_POSES, hold_s=3.0, skip_s=1.0, report=
     import json
     cam = Camera(camera)
     detect = Detector(1)
-    title = "Hand Windows - recording your gestures (Q to stop)"
+    title = "Virtual Mouse - recording your gestures (Q to stop)"
     cv2.namedWindow(title, cv2.WINDOW_NORMAL)
     cv2.resizeWindow(title, 800, 600)
     cv2.setWindowProperty(title, cv2.WND_PROP_TOPMOST, 1)
@@ -814,7 +814,7 @@ def run(camera):
                 # opened but never sent a picture: usually another app (Zoom, Teams, Camera...) has it
                 cam.stop()
                 sys.exit("The camera isn't sending any picture.\n\nClose other apps that use the webcam "
-                         "(Zoom, Teams, Camera...), check the camera's privacy shutter, then open Hand Windows again.")
+                         "(Zoom, Teams, Camera...), check the camera's privacy shutter, then open Virtual Mouse again.")
             continue
         frame = cv2.flip(frame, 1)
         now = time.time()
@@ -1181,9 +1181,9 @@ def run(camera):
 
 
 # ---- app helpers -------------------------------------------------------------
-APP_ID = "HandWindows.GestureControl"
-ICON_PATH = os.path.join(HERE, "hand_windows.ico")
-LOG_PATH = os.path.join(HERE, "hand_windows.log")
+APP_ID = "VirtualMouse.GestureControl"
+ICON_PATH = os.path.join(HERE, "virtual_mouse.ico")
+LOG_PATH = os.path.join(HERE, "virtual_mouse.log")
 
 
 def set_window_icon(hwnd):
@@ -1200,7 +1200,7 @@ def set_window_icon(hwnd):
 
 def message_box(text, error=False):
     flags = win32con.MB_OK | (win32con.MB_ICONERROR if error else win32con.MB_ICONINFORMATION)
-    win32api.MessageBox(0, text, "Hand Windows", flags | win32con.MB_SETFOREGROUND)
+    win32api.MessageBox(0, text, "Virtual Mouse", flags | win32con.MB_SETFOREGROUND)
 
 
 def single_instance():
@@ -1208,7 +1208,7 @@ def single_instance():
     import win32event
     import winerror
     global _MUTEX
-    _MUTEX = win32event.CreateMutex(None, False, "Local\\HandWindowsGestureControl")
+    _MUTEX = win32event.CreateMutex(None, False, "Local\\VirtualMouseGestureControl")
     return win32api.GetLastError() != winerror.ERROR_ALREADY_EXISTS
 
 
@@ -1218,7 +1218,7 @@ def main_app(camera):
     except Exception:
         pass
     if not single_instance():
-        message_box("Hand Windows is already running.\n\nLook for the camera preview window "
+        message_box("Virtual Mouse is already running.\n\nLook for the camera preview window "
                     "(press Q in it to quit).")
         return
     try:
@@ -1230,7 +1230,7 @@ def main_app(camera):
         import traceback
         with open(LOG_PATH, "a", encoding="utf-8") as fh_:
             fh_.write(time.strftime("\n--- %Y-%m-%d %H:%M:%S ---\n") + traceback.format_exc())
-        message_box(f"Hand Windows stopped because of an error.\n\nDetails were saved to:\n{LOG_PATH}",
+        message_box(f"Virtual Mouse stopped because of an error.\n\nDetails were saved to:\n{LOG_PATH}",
                     error=True)
     finally:
         # make sure the left mouse button is never left stuck down

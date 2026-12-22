@@ -1,4 +1,4 @@
 @echo off
 cd /d "%~dp0"
-python hand_windows.py %*
+python virtual_mouse.py %*
 pause
