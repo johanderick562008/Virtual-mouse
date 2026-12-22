@@ -57,8 +57,67 @@ def single_instance():
     import win32event
     import winerror
     global _MUTEX
+    _MUTEX = None                           # drop our own handle from an earlier try
     _MUTEX = win32event.CreateMutex(None, False, "Local\\VirtualMouseGestureControl")
     return win32api.GetLastError() != winerror.ERROR_ALREADY_EXISTS
+
+
+def running_copy(title):
+    """(window, process id, frozen?) of the copy that is already open, or None if it has no window."""
+    import win32process
+    hwnd = win32gui.FindWindow(None, title)
+    if not hwnd:
+        return None
+    return hwnd, win32process.GetWindowThreadProcessId(hwnd)[1], bool(ctypes.windll.user32.IsHungAppWindow(hwnd))
+
+
+def close_frozen(pid):
+    """End a frozen copy of this app. Only ever ends a Python program, and only after you said yes."""
+    import win32process
+    rights = win32con.PROCESS_TERMINATE | win32con.SYNCHRONIZE | win32con.PROCESS_QUERY_INFORMATION \
+        | win32con.PROCESS_VM_READ
+    handle = win32api.OpenProcess(rights, False, pid)
+    if os.path.basename(win32process.GetModuleFileNameEx(handle, 0)).lower() not in ("python.exe", "pythonw.exe"):
+        return False
+    win32api.TerminateProcess(handle, 1)
+    import win32event
+    return win32event.WaitForSingleObject(handle, 5000) == win32event.WAIT_OBJECT_0
+
+
+def take_over(title):
+    """Another copy is already open: show it, or if it froze offer to close it. True = start here."""
+    copy = running_copy(title)
+    for _ in range(20):                     # it may still be starting up or closing
+        if copy or single_instance():
+            break
+        time.sleep(0.25)
+        copy = running_copy(title)
+    else:
+        message_box("Virtual Mouse is already running.\n\nLook for its camera window or message.")
+        return False
+    if copy is None:
+        return True                         # it closed in the meantime
+    hwnd, pid, frozen = copy
+    if not frozen:
+        try:
+            win32gui.ShowWindow(hwnd, win32con.SW_RESTORE)
+            win32gui.SetForegroundWindow(hwnd)
+        except Exception:
+            pass                            # Windows may refuse to change the front window
+        return False
+    yes = win32api.MessageBox(0, "Virtual Mouse is already open but has stopped responding.\n\n"
+                              "Close it and start again?", "Virtual Mouse",
+                              win32con.MB_YESNO | win32con.MB_ICONQUESTION | win32con.MB_SETFOREGROUND) == win32con.IDYES
+    if not yes:
+        return False
+    try:
+        closed = close_frozen(pid)
+    except Exception:
+        closed = False
+    if closed and single_instance():
+        return True
+    message_box("Could not close it. End 'Python' in Task Manager, then open Virtual Mouse again.", error=True)
+    return False
 
 
 def find_own_window(title):

@@ -116,6 +116,16 @@ def single_instance():
         return False
 
 
+def take_over(title):
+    """Another copy is already open: wait a moment in case it is closing. True = start here."""
+    for _ in range(20):
+        time.sleep(0.25)
+        if single_instance():
+            return True
+    message_box("Virtual Mouse is already running.\n\nLook for its camera window (press Q in it to quit).")
+    return False
+
+
 def find_own_window(title):
     return os.getpid()          # our camera window is skipped by process id (and title)
 
