@@ -40,6 +40,7 @@ import time
 from collections import deque
 
 import cv2
+import numpy as np
 import mediapipe as mp
 import win32api
 import win32con
@@ -114,6 +115,7 @@ MINIMIZE_SCALE = 0.45       # squeeze below this (vs start size) and release -> 
 MIN_W, MIN_H = 320, 200     # never resize a window smaller than this (pixels)
 LOST_GRACE_S = 0.30         # keep state through brief tracking dropouts
 HELD_GRACE_S = 0.50         # ... longer while holding / dragging: fast moves blur the hand away for a moment
+CAMERA_LOST_S = 3.0         # no picture for this long (laptop slept, another app took the camera): reconnect
 DEADZONE_PX = 2.0           # ignore cursor shimmer smaller than this
 SETTLE_S = 0.12             # when a gesture starts, act where the cursor was this long before
 THUMB_OUT_ON = 0.85         # thumb tip to pinky knuckle / hand size: thumb counts as sticking out
@@ -478,36 +480,60 @@ def title_of(hwnd):
 
 # ---- camera & model ---------------------------------------------------------
 class Camera:
-    """Reads frames on a background thread so we always process the newest one."""
+    """Reads frames on a background thread so we always process the newest one.
+
+    The camera can stop at any time (laptop sleeps, another app takes it, unplugged), and its driver
+    can then block for good. So only the background thread ever waits for it, never the app, and
+    next() reconnects by itself."""
 
     def __init__(self, index):
-        # Media Foundation gives this webcam a steady 30 fps; DirectShow only managed ~19 fps
-        # (adds ~20 ms delay per frame). DirectShow is kept as a fallback.
-        self.cap = None
-        for backend in (cv2.CAP_MSMF, cv2.CAP_DSHOW):
-            cap = cv2.VideoCapture(index, backend)
-            if cap.isOpened():
-                self.cap = cap
-                break
-            cap.release()
-        if self.cap is None:
-            sys.exit(f"Could not open camera {index}. Try --camera 1, or close apps using the webcam.")
-        self.cap.set(cv2.CAP_PROP_FOURCC, cv2.VideoWriter_fourcc(*"MJPG"))
-        self.cap.set(cv2.CAP_PROP_FRAME_WIDTH, CAM_W)
-        self.cap.set(cv2.CAP_PROP_FRAME_HEIGHT, CAM_H)
-        self.cap.set(cv2.CAP_PROP_FPS, CAM_FPS)
-        self.cap.set(cv2.CAP_PROP_BUFFERSIZE, 1)
+        self.index = index
         self.frame, self.frame_id = None, 0
         self.lock = threading.Lock()
         self.running = True
-        threading.Thread(target=self._loop, daemon=True).start()
+        self.last_frame = self.last_try = time.time()
+        self.threads = []
+        cap = self._open()
+        if cap is None:
+            sys.exit(f"Could not open camera {index}. Try --camera 1, or close apps using the webcam.")
+        self._start(cap)
 
-    def _loop(self):
-        while self.running:
-            ok, f = self.cap.read()
-            if ok:
+    def _open(self):
+        # Media Foundation gives this webcam a steady 30 fps; DirectShow only managed ~19 fps
+        # (adds ~20 ms delay per frame). DirectShow is kept as a fallback.
+        for backend in (cv2.CAP_MSMF, cv2.CAP_DSHOW):
+            cap = cv2.VideoCapture(self.index, backend)
+            if cap.isOpened():
+                cap.set(cv2.CAP_PROP_FOURCC, cv2.VideoWriter_fourcc(*"MJPG"))
+                cap.set(cv2.CAP_PROP_FRAME_WIDTH, CAM_W)
+                cap.set(cv2.CAP_PROP_FRAME_HEIGHT, CAM_H)
+                cap.set(cv2.CAP_PROP_FPS, CAM_FPS)
+                cap.set(cv2.CAP_PROP_BUFFERSIZE, 1)
+                return cap
+            cap.release()
+        return None
+
+    def _start(self, cap=None):
+        before = self.threads[-1] if self.threads else None
+        self.thread = threading.Thread(target=self._loop, args=(cap, before), daemon=True)
+        self.threads.append(self.thread)
+        self.thread.start()
+
+    def _loop(self, cap, before):
+        me = threading.current_thread()
+        if cap is None:                                  # reconnecting
+            before.join(2.0)                             # let the old connection close first
+            cap = self._open()
+        while cap is not None and self.running and self.thread is me:
+            ok, f = cap.read()
+            if not ok:
+                time.sleep(0.02)
+            elif self.thread is me:
                 with self.lock:
                     self.frame, self.frame_id = f, self.frame_id + 1
+                    self.last_frame = time.time()
+        if cap is not None:
+            cap.release()
 
     def next(self, last_id, timeout=2.0):
         end = time.time() + timeout
@@ -516,12 +542,17 @@ class Camera:
                 if self.frame_id != last_id and self.frame is not None:
                     return self.frame_id, self.frame.copy()
             time.sleep(0.002)
+        now = time.time()
+        if self.frame_id and now - max(self.last_frame, self.last_try) > CAMERA_LOST_S:
+            self.last_try = now
+            self.threads = [th for th in self.threads if th.is_alive()] or self.threads[-1:]
+            if len(self.threads) < 4:                    # the rest are still stuck in the camera driver
+                self._start()
         return last_id, None
 
     def stop(self):
         self.running = False
-        time.sleep(0.05)
-        self.cap.release()
+        self.thread.join(1.0)                            # it closes the camera itself; never wait for good
 
 
 def make_landmarker(num_hands):
@@ -808,11 +839,31 @@ def run(camera):
             safe(mouse_up)
             pinch["down"] = False
 
+    def keys():
+        """Handle the window's keys and X button; keeps the window alive. True = quit."""
+        nonlocal paused, status
+        key = cv2.waitKey(1) & 0xFF
+        if key == ord("p"):
+            paused = not paused
+            status = "PAUSED - press P" if paused else "Resumed"
+        return key in (ord("q"), 27) or cv2.getWindowProperty(PREVIEW_TITLE, cv2.WND_PROP_VISIBLE) < 1
+
     print(__doc__)
-    started = time.time()
+    started = got_frame = time.time()
     while True:
-        fid, frame = cam.next(fid)
+        fid, frame = cam.next(fid, 0.1)
         if frame is None:
+            if time.time() - got_frame > 1.0:
+                # no camera (yet, or any more): let go of everything, say so, and stay closable
+                if cursor is not None:
+                    reset_hand()
+                view = np.zeros((CAM_H, CAM_W, 3), np.uint8)
+                for text, y in ((("Camera stopped - reconnecting..." if fid else "Starting the camera..."), 220),
+                                ("Press Q to quit", 270)):
+                    cv2.putText(view, text, (40, y), cv2.FONT_HERSHEY_SIMPLEX, 0.9, (0, 255, 255), 2)
+                cv2.imshow(PREVIEW_TITLE, view)
+            if keys():
+                break
             if fid == 0 and time.time() - started > 8:
                 # opened but never sent a picture: usually another app (Zoom, Teams, Camera...) has it
                 cam.stop()
@@ -820,7 +871,7 @@ def run(camera):
                          "(Zoom, Teams, Camera...), check the camera's privacy shutter, then open Virtual Mouse again.")
             continue
         frame = cv2.flip(frame, 1)
-        now = time.time()
+        now = got_frame = time.time()
         h, w = frame.shape[:2]
         fps_n += 1
         if now - fps_t >= 1:
@@ -1156,13 +1207,7 @@ def run(camera):
         cv2.putText(frame, status, (15, 35), cv2.FONT_HERSHEY_SIMPLEX, 0.8, (255, 255, 255), 2)
         cv2.putText(frame, f"{fps:.0f} fps", (w - 110, h - 15), cv2.FONT_HERSHEY_SIMPLEX, 0.7, (200, 200, 200), 2)
         cv2.imshow(PREVIEW_TITLE, frame)
-        key = cv2.waitKey(1) & 0xFF
-        if key in (ord("q"), 27):
-            break
-        if key == ord("p"):
-            paused = not paused
-            status = "PAUSED - press P" if paused else "Resumed"
-        if cv2.getWindowProperty(PREVIEW_TITLE, cv2.WND_PROP_VISIBLE) < 1:
+        if keys():
             break
 
     release_mouse()
@@ -1198,8 +1243,64 @@ def single_instance():
     import win32event
     import winerror
     global _MUTEX
+    _MUTEX = None                           # drop our own handle from an earlier try
     _MUTEX = win32event.CreateMutex(None, False, "Local\\VirtualMouseGestureControl")
     return win32api.GetLastError() != winerror.ERROR_ALREADY_EXISTS
+
+
+def running_copy():
+    """(window, process id, frozen?) of the copy that is already open, or None if it has no window."""
+    import win32process
+    hwnd = win32gui.FindWindow(None, PREVIEW_TITLE)
+    if not hwnd:
+        return None
+    return hwnd, win32process.GetWindowThreadProcessId(hwnd)[1], bool(ctypes.windll.user32.IsHungAppWindow(hwnd))
+
+
+def close_frozen(pid):
+    """End a frozen copy of this app. Only ever ends a Python program, and only after you said yes."""
+    import win32process
+    rights = win32con.PROCESS_TERMINATE | win32con.SYNCHRONIZE | win32con.PROCESS_QUERY_INFORMATION \
+        | win32con.PROCESS_VM_READ
+    handle = win32api.OpenProcess(rights, False, pid)
+    if os.path.basename(win32process.GetModuleFileNameEx(handle, 0)).lower() not in ("python.exe", "pythonw.exe"):
+        return False
+    win32api.TerminateProcess(handle, 1)
+    import win32event
+    return win32event.WaitForSingleObject(handle, 5000) == win32event.WAIT_OBJECT_0
+
+
+def take_over():
+    """Another copy is already open: show it, or if it froze offer to close it. True = start here."""
+    copy = running_copy()
+    for _ in range(20):                     # it may still be starting up or closing
+        if copy or single_instance():
+            break
+        time.sleep(0.25)
+        copy = running_copy()
+    else:
+        message_box("Virtual Mouse is already running.\n\nLook for its camera window or message.")
+        return False
+    if copy is None:
+        return True                         # it closed in the meantime
+    hwnd, pid, frozen = copy
+    if not frozen:
+        safe(win32gui.ShowWindow, hwnd, win32con.SW_RESTORE)
+        safe(win32gui.SetForegroundWindow, hwnd)
+        return False
+    yes = win32api.MessageBox(0, "Virtual Mouse is already open but has stopped responding.\n\n"
+                              "Close it and start again?", "Virtual Mouse",
+                              win32con.MB_YESNO | win32con.MB_ICONQUESTION | win32con.MB_SETFOREGROUND) == win32con.IDYES
+    if not yes:
+        return False
+    try:
+        closed = close_frozen(pid)
+    except Exception:
+        closed = False
+    if closed and single_instance():
+        return True
+    message_box("Could not close it. End 'Python' in Task Manager, then open Virtual Mouse again.", error=True)
+    return False
 
 
 def main_app(camera):
@@ -1207,9 +1308,7 @@ def main_app(camera):
         ctypes.windll.shell32.SetCurrentProcessExplicitAppUserModelID(APP_ID)  # own taskbar entry
     except Exception:
         pass
-    if not single_instance():
-        message_box("Virtual Mouse is already running.\n\nLook for the camera preview window "
-                    "(press Q in it to quit).")
+    if not single_instance() and not take_over():
         return
     try:
         run(camera)
@@ -1223,6 +1322,10 @@ def main_app(camera):
         message_box(f"Virtual Mouse stopped because of an error.\n\nDetails were saved to:\n{LOG_PATH}",
                     error=True)
     finally:
+        # a stuck camera driver must not keep the closed app alive in the background
+        end = threading.Timer(3.0, os._exit, (0,))
+        end.daemon = True
+        end.start()
         # make sure the left mouse button is never left stuck down
         if win32api.GetAsyncKeyState(win32con.VK_LBUTTON) & 0x8000:
             mouse_up()
