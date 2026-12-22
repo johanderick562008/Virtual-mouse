@@ -233,7 +233,7 @@ All settings are at the top of [`virtual_mouse.py`](virtual_mouse.py), each with
 Main settings:
 - **Screen area:** `BOX_X`, `BOX_Y`, the part of the camera image mapped to the screen.
 - **Cursor smoothness:** `FILTER_MIN_CUTOFF`, `FILTER_BETA`.
-- **Pinch and click:** `PINCH_ON`, `PINCH_OFF`, and `TAP_*` for quick pinch clicks.
+- **Pinch and click:** `PINCH_ON` (how close your fingertips must get), `PINCH_OPEN_*` (how far they open to let go) and `TAP_MAX_S` (longer = press and hold).
 - **Dragging:** `DRAG_START` (how far you must move before a pinch drags) and `DRAG_CATCHUP_S`.
 - **Gesture limits:** `FIST_*`, `THUMB_DIR_MIN`, `PINKY_THUMB_MIN`, `MEDIA_THUMB_MIN`.
 - **Media sign:** `MEDIA_DEADZONE` and `MEDIA_VOL_STEP` (how far to move per volume step), `MEDIA_TRACK_DIST`.
