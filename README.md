@@ -73,9 +73,9 @@ Then open **Virtual Mouse** from your app menu or desktop. **Ubuntu / Fedora use
 | | Status | Notes |
 |---|---|---|
 | **Windows 10 / 11** | ✅ Tested | Everything works |
-| **Mac, Apple Silicon** | 🧪 Experimental, not yet tested on a real Mac | Everything is written for it: cursor, clicks, drag, scroll, media keys, back / forward (`Cmd+[` / `Cmd+]`, goes to the active app), minimize / maximize / snap / resize through Accessibility. Needs the camera and Accessibility permissions for Terminal |
+| **Mac, Apple Silicon** | 🧪 Experimental, not yet tested on a real Mac | Everything is written for it: cursor, clicks, drag, scroll, media keys, back / forward (`Cmd+[` / `Cmd+]`, goes to the active app), minimize / maximize / resize through Accessibility. Needs the camera and Accessibility permissions for Terminal |
 | **Mac, Intel** | ❌ | Google's hand-tracking library (MediaPipe) no longer supports Intel Macs |
-| **Linux, Xorg / X11** | 🧪 Experimental | Tested on a virtual X11 desktop with a real window manager: cursor, clicks, drag, scroll, back / forward, media keys, move / resize / snap / maximize / minimize all pass. Not yet tested with a real webcam on a Linux PC |
+| **Linux, Xorg / X11** | 🧪 Experimental | Tested on a virtual X11 desktop with a real window manager: cursor, clicks, drag, scroll, back / forward, media keys, move / resize / maximize / minimize all pass. Not yet tested with a real webcam on a Linux PC |
 | **Linux, Wayland** | ⚠️ Log in with Xorg | Wayland (the default on new Ubuntu and Fedora) doesn't let any app move the mouse or other windows. On the login screen click your name, then the ⚙️ gear, pick **"Ubuntu on Xorg"** (or "GNOME on Xorg" / "Plasma (X11)"), and log in |
 
 Tried it on a Mac or Linux? Please [open an issue](https://github.com/johanderick562008/Virtual-mouse/issues) and say what worked and what didn't.
@@ -122,7 +122,6 @@ The cursor stays exactly where you pinched until your hand clearly moves. So a s
 |---|---|
 | ✊ **Fist** (all 5 fingers closed, thumb over the fingers), hold about 0.4 s | **Minimize** the window under the cursor |
 | 🤙 **Thumb and pinky out**, other three fingers closed, hold about 0.3 s | **Maximize** the window under the cursor. Works with the palm *or* the back of your hand towards the camera |
-| ✋⬅️ / ✋➡️ **Open palm, quick swipe left / right** | **Snap** the window to the left or right half of the screen |
 | ✋⬆️ **Open palm, quick swipe up** | **Maximize** the window |
 
 ### Resizing with both hands

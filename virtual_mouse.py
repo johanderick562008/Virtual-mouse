@@ -18,7 +18,6 @@ Gestures (palm facing the camera):
                                    hold still and let go = play / pause
   Thumb + pinky out (call-me)   -> maximize the window under the cursor (palm or back of hand)
   Fist (close all 5 fingers), hold ~0.4 s -> minimize the window under the cursor
-  Open palm, quick swipe L / R  -> snap window to the left / right half
   Open palm, quick swipe up     -> maximize window
 
   Pinch and gestures act where you pointed just before your fingers moved.
@@ -385,14 +384,6 @@ def resized_rect(rect, scale, work):
     x = int(min(max((l + r) / 2 - w / 2, wl), wr - w))
     y = int(min(max((t + b) / 2 - h / 2, wt), wb - h))
     return x, y, w, h, (w >= ww and h >= wh)
-
-
-def snap(hwnd, side):
-    restore_if_maximized(hwnd)
-    l, t, r, b = work_area(hwnd)
-    half = (r - l) // 2
-    x = l if side == "left" else l + half
-    set_rect(hwnd, x, t, half, b - t)
 
 
 def safe(fn, *args):
@@ -1124,7 +1115,7 @@ def run(camera):
             else:
                 fist_since = None
 
-            # --- open palm swipe: snap / maximize ---
+            # --- open palm, quick swipe up: maximize (moving left / right only moves the cursor) ---
             if stable == "open":
                 if history and math.dist(history[-1][1:3], center) > SWIPE_MAX_STEP:
                     history.clear()               # tracking jumped (hand lost and found again): not a swipe
@@ -1134,20 +1125,11 @@ def run(camera):
                 if len(history) >= 3 and now - last_swipe > SWIPE_COOLDOWN_S:
                     dx = history[-1][1] - history[0][1]
                     dy = history[-1][2] - history[0][2]
-                    action = None
-                    if abs(dx) > SWIPE_MIN_DIST and abs(dx) > 1.5 * abs(dy):
-                        action = "right" if dx > 0 else "left"
-                    elif dy < -SWIPE_MIN_DIST and abs(dy) > 1.5 * abs(dx):
-                        action = "up"
-                    if action:
+                    if dy < -SWIPE_MIN_DIST and abs(dy) > 1.5 * abs(dx):
                         target = window_at(history[0][3], history[0][4], own_hwnd)  # where the swipe began
                         if target:
-                            if action == "up":
-                                safe(maximize, target)
-                                status = f"Maximized: {title_of(target)}"
-                            else:
-                                safe(snap, target, action)
-                                status = f"Snapped {action}: {title_of(target)}"
+                            safe(maximize, target)
+                            status = f"Maximized: {title_of(target)}"
                         last_swipe = now
                         history.clear()
             else:
