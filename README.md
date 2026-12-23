@@ -1,6 +1,14 @@
 # ✋ Virtual Mouse
 
+[![Tests](https://github.com/johanderick562008/Virtual-mouse/actions/workflows/tests.yml/badge.svg)](https://github.com/johanderick562008/Virtual-mouse/actions/workflows/tests.yml)
+[![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
+![Python 3.9+](https://img.shields.io/badge/python-3.9%2B-blue.svg)
+
 **Control your Windows PC with hand gestures through your webcam, inspired by Apple Vision Pro.**
+
+<!-- Add a short screen-recording here once you have one, for example:
+![Demo](demo.gif)
+Moving the cursor, pinch-to-click, dragging a window, and a two-handed resize work best in under 15 seconds. -->
 
 Move the cursor with your open hand, pinch to click, pinch and move to drag windows, scroll with a thumbs up or a peace sign, swipe the peace sign to go back or forward, control music and volume with the 🤟 sign, make a fist to minimize, and pinch with both hands to resize a window. Works across all your monitors. No extra hardware is needed: any normal laptop webcam works.
 
@@ -137,6 +145,21 @@ These press your keyboard's media keys, so they work with any player: Spotify, Y
 - **Maximize sign:** keep your index finger down, otherwise it's the rock sign (right click). Your thumb must stick out: the pinky alone does nothing.
 - **Learning the gestures:** watch the label in the camera window while you practise. It shows the gesture the app sees before it acts.
 
+### How accurate is it?
+
+Measured by replaying one recording of one person's hand through the app (Windows 11, Intel Core Ultra 5 225H, laptop webcam read at 640x480). The pinch settings were **tuned on this same recording**, so expect somewhat lower numbers on a new hand. **Advanced: tune it to your own hand** below shows how to adjust them.
+
+| What was tested | Result |
+|---|---|
+| Timed pinches (quick taps, slow holds, drags), matched against a beep each one was supposed to hit | **160 / 184 caught (87%)** |
+| Fast drags staying connected from start to finish | **12 / 12** |
+| Slow pinches staying held for their full length | **9 / 10** |
+| Double clicks: single pinches caught out of 14 pairs (included in the total above) | 20 / 28 |
+| Extra presses during those timed pinches, beyond the ones asked for | 37 |
+| Accidental presses in 75 seconds of moving and other gestures, without pinching | 4 |
+
+Clicking, scrolling, the media sign, minimize and going back are also checked automatically with synthetic hand shapes on every change, so a future edit can't silently break them — see [`tests/`](tests). They can't stand in for a real hand and camera, which is what the table above is from.
+
 ---
 
 ## 🔒 Privacy & security
@@ -152,7 +175,7 @@ Virtual Mouse was checked for privacy and security before release. What it does 
 | 🎙️ **No microphone** | The app never uses the microphone. MediaPipe installs an audio library (`sounddevice`), but this app never opens it. |
 | 🧑‍💻 **No admin rights, no system changes** | It installs for your user only. The only changes it makes outside its folder are the two shortcuts, which `uninstall.ps1` removes. No registry edits, no drivers, no firewall changes. |
 | 🖱️ **Only mouse actions you make** | It only moves the cursor, clicks, scrolls, and moves, resizes, minimizes or maximizes windows, in response to your gestures. The only keys it ever presses are the **media keys** (volume, play / pause, next / previous track) when you make the 🤟 media sign. It never types text, never reads your screen, and never opens other apps' files. The only thing it reads from other windows is the **title** of the window it acts on, to show it in the camera window's status line (e.g. "Minimized: Notepad"), and that's never stored. It also can't control programs running as administrator (Windows blocks that). |
-| 🗂️ **What it writes to disk** | Nothing during normal use. If it crashes, it writes the error details to `virtual_mouse.log` in its folder. The optional calibration recordings (below) save only **numbers**: 21 hand-joint positions per frame, no images, in a local file you control. They're excluded from this repository. |
+| 🗂️ **What it writes to disk** | `camera.txt`, just the number of the camera you last picked with **C**, so it's remembered next time. If it crashes, it writes the error details to `virtual_mouse.log`. The optional calibration recordings (below) save only **numbers**: 21 hand-joint positions per frame, no images, in a local file you control. None of these leave your PC, and none are in this repository. |
 | 🔍 **Open and readable** | The whole app is one readable Python file, [`virtual_mouse.py`](virtual_mouse.py). Libraries are pinned to tested versions in [`requirements.txt`](requirements.txt). |
 | 🛑 **Safe stop** | If the app closes for any reason while you're holding a pinch, it releases the mouse button, so the button never gets stuck. |
 
@@ -214,6 +237,10 @@ Main settings:
 | `start.bat` | Run with a console window showing messages |
 | `LICENSE` | MIT License |
 | `virtual_mouse.ico`, `virtual_mouse.png`, `make_icon.py` | App icon and the script that draws it |
+| [`tests/`](tests) | Automated tests, run on every push — see [CONTRIBUTING.md](CONTRIBUTING.md) |
+| [`CHANGELOG.md`](CHANGELOG.md) | What's in each release |
+
+Want to help? See [CONTRIBUTING.md](CONTRIBUTING.md).
 
 ## 🙏 Built with
 - [MediaPipe](https://github.com/google-ai-edge/mediapipe) hand landmarker by Google (Apache 2.0)

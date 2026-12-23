@@ -1,0 +1,43 @@
+name: Bug report
+description: Something isn't working as expected
+labels: [bug]
+body:
+  - type: textarea
+    id: what-happened
+    attributes:
+      label: What happened?
+      description: What did you do, and what happened instead of what you expected?
+    validations:
+      required: true
+  - type: dropdown
+    id: os
+    attributes:
+      label: Windows version
+      options:
+        - Windows 11
+        - Windows 10
+        - Other
+    validations:
+      required: true
+  - type: input
+    id: camera
+    attributes:
+      label: Camera
+      placeholder: "e.g. built-in laptop webcam, Logitech C920"
+  - type: textarea
+    id: log
+    attributes:
+      label: Error details
+      description: "If the app crashed, paste the end of `virtual_mouse.log` from the app folder, if it exists."
+  - type: dropdown
+    id: gesture
+    attributes:
+      label: Related to a specific gesture?
+      options:
+        - "No, not gesture-specific"
+        - Pinch / click / drag
+        - Scroll
+        - Media sign
+        - Window resize (two hands)
+        - Minimize / maximize
+        - Back / forward
