@@ -16,6 +16,7 @@ First public release.
 - Two-handed pinch to resize a window, down to minimize or up to full screen to maximize
 
 **Reliability**
+- Fits the pinch to your hand on first start, in about 20 seconds. The **H** key does it again
 - Reconnects automatically if the camera stops (laptop sleep, another app taking over)
 - Won't let two copies run at once; opening it again after an update closes the old copy and starts
   the new one

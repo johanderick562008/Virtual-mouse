@@ -22,7 +22,8 @@ Gestures (palm facing the camera):
   Pinch and gestures act where you pointed just before your fingers moved.
   Three fingers, rock sign and call-me act once: show another gesture (or lower your hand) to repeat.
 
-Keys (click the preview window first):  P = pause / resume    C = next camera (e.g. your phone)    Q or Esc = quit
+Keys (click the preview window first):  P = pause / resume    C = next camera (e.g. your phone)
+                                        H = fit the pinch to your hand (20 s)    Q or Esc = quit
 
 Run:  python virtual_mouse.py              normal
       python virtual_mouse.py --selftest   check camera + model speed, controls nothing
@@ -51,6 +52,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 MODEL_PATH = os.path.join(HERE, "hand_landmarker.task")
 PREVIEW_TITLE = "Virtual Mouse (P pause, C camera, Q quit)"
 CAMERA_FILE = os.path.join(HERE, "camera.txt")     # remembers the camera you chose with the C key
+HAND_FILE = os.path.join(HERE, "hand.json")        # pinch settings fitted to your hand (H key): two numbers
 
 # ---- tuning ---------------------------------------------------------------
 CAM_W, CAM_H, CAM_FPS = 640, 480, 30
@@ -315,6 +317,152 @@ class HandReader:
             # index + pinky up: thumb tucked = rock sign (right click), thumb out = media sign
             return "media" if f["thumb_reach"] > MEDIA_THUMB_MIN and f["thumb_straight"] > 140 else "rock"
         return "other"     # (maximize needs the thumb out too: a pinky alone is too easy to do by accident)
+
+
+# ---- fitting the pinch to your hand (first start, or the H key) ---------------
+PINCH_ON_DEFAULT = PINCH_ON
+SETUP_ONS = [round(0.17 + 0.02 * k, 2) for k in range(13)]   # touch limits tried: 0.17 ... 0.41
+SETUP_BENDS = (1.0, 0.92, 0.85)      # how far the index may curl in a pinch: 1 = the normal limits
+SETUP_SAFETY = 2                     # a limit must also work this many steps tighter and looser
+SETUP_OPEN_S, SETUP_CUE_S, SETUP_CUES, SETUP_FIST_S = 3.0, 2.0, 6, 3.0
+SETUP_MIN_CAUGHT = 5                 # fewer pinches than this recognised: ask to try again
+
+
+def use_pinch(on=PINCH_ON_DEFAULT, bend=1.0):
+    """Set every pinch limit from two numbers. The defaults give exactly the values at the top of this file."""
+    globals().update(PINCH_ON=on, PINCH_OPEN_MIN=on + 0.01, PINCH_WIDE=max(0.45, on + 0.15),
+                     PINCH_REACH=0.46 * bend, PINCH_INDEX_MIN=0.90 * bend, PINCH_INDEX_ANGLE=92 * bend,
+                     PINCH_GAP_3D_MAX=0.80 / bend)
+
+
+def load_hand():
+    """Use the saved settings. False = never set up (nor skipped) on this PC."""
+    import json
+    try:
+        with open(HAND_FILE) as f:
+            saved = json.load(f)
+        on, bend = float(saved["on"]), float(saved["bend"])
+    except (OSError, ValueError, KeyError, TypeError):
+        return False
+    if not (SETUP_ONS[0] <= on <= SETUP_ONS[-1] and SETUP_BENDS[-1] <= bend <= 1.0):
+        return False
+    use_pinch(on, bend)
+    return True
+
+
+def save_hand(on, bend):
+    import json
+    try:
+        with open(HAND_FILE, "w") as f:
+            json.dump({"on": on, "bend": bend}, f)
+    except OSError:
+        pass            # e.g. read-only folder: it just isn't remembered
+
+
+class HandSetup:
+    """Watches an open hand, a few pinches on cue and a fist, then finds the pinch limits that suit
+    this hand: the normal ones if they work, else the nearest that do. Keeps hand points in memory
+    only, never pictures."""
+
+    def __init__(self, before=(PINCH_ON_DEFAULT, 1.0)):
+        self.before = before                    # settings to go back to if this is skipped
+        self.restart()
+
+    def restart(self):
+        self.phase, self.since, self.frames, self.cues, self.missed = "wait", None, [], [], 0
+        self.tried, self.result = {}, None
+
+    def _go(self, phase, now):
+        self.phase, self.since, self.missed, self.mark = phase, now, 0, len(self.frames)
+
+    def step(self, now, hand, aspect):
+        """Feed one frame: hand = (picture points, 3D points) or None. Returns the lines to show."""
+        if self.phase == "fit":
+            return self._fit()
+        if self.phase == "again":
+            return ["I couldn't see your pinches clearly", "More light helps. R = try again   S = skip"]
+        if self.phase == "wait":
+            if hand is None:
+                self.since = None
+            elif self.since is None:
+                self.since = now
+            elif now - self.since > 1.0:
+                self._go("open", now)
+            return ["Let's fit the pinch to your hand (20 s)", "Hold up an open hand      S = skip"]
+        age = now - self.since
+        if hand is not None:
+            self.frames.append((now, hand[0], hand[1], aspect))
+        else:
+            self.missed += 1
+        length = {"open": SETUP_OPEN_S, "pinch": SETUP_CUES * SETUP_CUE_S, "fist": SETUP_FIST_S}[self.phase]
+        if age >= length:
+            if self.missed > 0.25 * (self.missed + len(self.frames) - self.mark):   # hand was out of view: redo
+                del self.frames[self.mark:]
+                if self.phase == "pinch":
+                    self.cues = []
+                self._go(self.phase, now)
+            elif self.phase == "fist":
+                self._go("fit", now)
+            else:
+                self._go("pinch" if self.phase == "open" else "fist", now)
+            return ["", ""]
+        if self.phase == "open":
+            return ["1 of 3: keep your hand open", "Move it around a little"]
+        if self.phase == "fist":
+            return ["3 of 3: make a fist", "... and hold it"]
+        n = int(age / SETUP_CUE_S)
+        if n == len(self.cues):
+            self.cues.append(now)
+        squeeze = age % SETUP_CUE_S < SETUP_CUE_S / 2
+        return [f"2 of 3: {'PINCH' if squeeze else 'open'}   ({n + 1} of {SETUP_CUES})",
+                "Tap thumb and index together" if squeeze else "Let go and wait"]
+
+    def score(self, on, bend):
+        """(pinches caught, false ones) if these limits had been used."""
+        if (on, bend) not in self.tried:
+            use_pinch(on, bend)
+            reader, was, starts = HandReader(), False, []
+            for t, lm, wl, aspect in self.frames:
+                is_pinch = reader.read(wl, lm, t, aspect) == "pinch"
+                if is_pinch and not was:
+                    starts.append(t)
+                was = is_pinch
+            use_pinch(*self.before)
+            hits = [sum(c - 0.3 <= t < c - 0.3 + SETUP_CUE_S for t in starts) for c in self.cues]
+            caught = sum(k > 0 for k in hits)
+            self.tried[on, bend] = caught, len(starts) - caught
+        return self.tried[on, bend]
+
+    def _fit(self):
+        """One small piece of work per frame, so the window never freezes."""
+        if self.score(PINCH_ON_DEFAULT, 1.0) == (len(self.cues), 0):
+            self._finish(PINCH_ON_DEFAULT, 1.0)                 # the normal limits already suit this hand
+            return ["", ""]
+        for bend in SETUP_BENDS:
+            for on in SETUP_ONS:
+                if (on, bend) not in self.tried:
+                    self.score(on, bend)
+                    return ["Fitting to your hand...", ""]
+        best = None
+        for bend in SETUP_BENDS:
+            for k, on in enumerate(SETUP_ONS):
+                # must still catch pinches if they come out a little wider, and stay quiet if a little closer
+                tight = SETUP_ONS[max(k - SETUP_SAFETY, 0)]
+                loose = SETUP_ONS[min(k + SETUP_SAFETY, len(SETUP_ONS) - 1)]
+                value = self.tried[on, bend][0] - self.tried[on, bend][1] \
+                    + 0.5 * (self.tried[tight, bend][0] - self.tried[loose, bend][1])
+                key = (value, -abs(on - PINCH_ON_DEFAULT) - (1 - bend))        # equal: nearest to normal
+                if best is None or key > best[0]:
+                    best = key, on, bend
+        _, on, bend = best
+        if self.tried[on, bend][0] < SETUP_MIN_CAUGHT:
+            self.phase = "again"
+        else:
+            self._finish(on, bend)
+        return ["", ""]
+
+    def _finish(self, on, bend):
+        self.phase, self.result, self.frames = "done", (on, bend), []
 
 
 class OneEuro:
@@ -809,7 +957,8 @@ def check_samples(path):
 
 
 # ---- main loop --------------------------------------------------------------
-def run(camera):
+def run(camera, fit_hand=False):
+    """fit_hand: start with fitting the pinch to this hand."""
     ctypes.windll.shcore.SetProcessDpiAwareness(2)  # real pixel coordinates on scaled displays
     cam, camera = open_camera(camera)
     detect_one = Detector(1)   # fast: used most of the time
@@ -862,6 +1011,7 @@ def run(camera):
     media = None                           # dict while the media sign is held
     peace_hist, peace_swiped = deque(), False   # peace-sign swipe = back / forward
     paused = False
+    setup = None                           # HandSetup while the pinch is being fitted to your hand
     started = got_frame = time.time()
     status = "Show your hand"
     fid = 0
@@ -896,7 +1046,23 @@ def run(camera):
         cam, camera = open_camera(index)
         fid, started, got_frame = 0, time.time(), time.time()
         save_camera(camera)
+        if setup:
+            setup.restart()
         status = f"Camera {camera}" if camera != old else "No other camera found"
+
+    def start_setup():
+        nonlocal setup, paused
+        reset_hand()
+        setup, paused = HandSetup((PINCH_ON, PINCH_REACH / 0.46)), False
+        cv2.resizeWindow(PREVIEW_TITLE, 800, 600)       # big enough to read while your hand is up
+
+    def end_setup(result, text):
+        nonlocal setup, status
+        use_pinch(*result)
+        save_hand(*result)
+        reset_hand()
+        setup, status = None, text
+        cv2.resizeWindow(PREVIEW_TITLE, 400, 300)
 
     def keys():
         """Handle the window's keys and X button; keeps the window alive. True = quit."""
@@ -904,12 +1070,20 @@ def run(camera):
         key = cv2.waitKey(1) & 0xFF
         if key == ord("c"):
             switch_camera(camera + 1)
-        if key == ord("p"):
+        if key == ord("h") and not setup:
+            start_setup()
+        elif setup and key == ord("s"):
+            end_setup(setup.before, "Skipped - press H to do it later")
+        elif setup and key == ord("r"):
+            setup.restart()
+        if key == ord("p") and not setup:
             paused = not paused
             status = "PAUSED - press P" if paused else "Resumed"
         return key in (ord("q"), 27) or cv2.getWindowProperty(PREVIEW_TITLE, cv2.WND_PROP_VISIBLE) < 1
 
     print(__doc__)
+    if fit_hand:
+        start_setup()
     while True:
         fid, frame = cam.next(fid, 0.1)
         if frame is None:
@@ -950,6 +1124,23 @@ def run(camera):
         detect = detect_two if pinch is not None and not dragging and now - pinch["t"] > TWO_HAND_AFTER_S else detect_one
         hands = [] if paused else detect(frame)
         zooming = False
+
+        if setup:       # nothing is controlled meanwhile: the mouse is yours
+            lines = setup.step(now, hands[0] if hands else None, w / h)
+            if hands:
+                for a, b in CONNECTIONS:
+                    cv2.line(frame, (int(hands[0][0][a].x * w), int(hands[0][0][a].y * h)),
+                             (int(hands[0][0][b].x * w), int(hands[0][0][b].y * h)), (0, 255, 120), 2)
+            cv2.rectangle(frame, (0, 0), (w, int(0.2 * h)), (40, 40, 40), -1)
+            for text, y in zip(lines, (0.08, 0.16)):
+                cv2.putText(frame, text, (int(0.02 * w), int(y * h)), cv2.FONT_HERSHEY_SIMPLEX, 0.0014 * w,
+                            (0, 255, 255), 2)
+            cv2.imshow(PREVIEW_TITLE, frame)
+            if setup.result:
+                end_setup(setup.result, "All set! Your hand is the mouse now")
+            if keys():
+                break
+            continue
 
         if hands:
             last_seen = now
@@ -1382,7 +1573,7 @@ def main_app(camera):
     if not single_instance() and not take_over():
         return
     try:
-        run(camera)
+        run(camera, fit_hand=not load_hand())
     except SystemExit as e:  # e.g. camera could not be opened
         if e.code not in (None, 0):
             message_box(str(e.code), error=True)

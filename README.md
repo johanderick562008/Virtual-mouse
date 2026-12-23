@@ -62,7 +62,7 @@ git clone https://github.com/johanderick562008/Virtual-mouse.git && cd Virtual-m
 
 ## 🚀 Using it
 
-1. Open **Virtual Mouse**. A small camera window appears and stays on top.
+1. Open **Virtual Mouse**. A small camera window appears and stays on top. The first time, it takes about 20 seconds to **fit the pinch to your hand**: follow the instructions in the window, or press **S** to skip.
 2. Sit about an arm's length from the webcam, with **good light on your hand** and your **palm facing the camera**.
 3. The grey box in the camera window is the area that maps to your screen. The yellow dot is the centre of your palm, and it moves the cursor.
 4. The camera window shows which gesture it sees (for example **PINCH** or **SCROLL UP**) and what it did (for example **Left click**).
@@ -71,6 +71,7 @@ git clone https://github.com/johanderick562008/Virtual-mouse.git && cd Virtual-m
 |---|---|
 | **P** | Pause / resume. Your normal mouse works while paused |
 | **C** | Switch to the next camera, for example your phone. Your choice is remembered |
+| **H** | Fit the pinch to your hand again, for example if clicks are missed or happen by accident |
 | **Q** or **Esc** | Quit. Closing the camera window also quits |
 
 ---
@@ -147,7 +148,7 @@ These press your keyboard's media keys, so they work with any player: Spotify, Y
 
 ### How accurate is it?
 
-Measured by replaying one recording of one person's hand through the app (Windows 11, Intel Core Ultra 5 225H, laptop webcam read at 640x480). The pinch settings were **tuned on this same recording**, so expect somewhat lower numbers on a new hand. **Advanced: tune it to your own hand** below shows how to adjust them.
+Measured by replaying one recording of one person's hand through the app (Windows 11, Intel Core Ultra 5 225H, laptop webcam read at 640x480). The pinch settings were **tuned on this same recording**, so expect somewhat lower numbers on a new hand. The first-start setup (or the **H** key) adjusts the pinch to yours. So far that setup has only been checked on simulated different hands.
 
 | What was tested | Result |
 |---|---|
@@ -175,7 +176,7 @@ Virtual Mouse was checked for privacy and security before release. What it does 
 | 🎙️ **No microphone** | The app never uses the microphone. MediaPipe installs an audio library (`sounddevice`), but this app never opens it. |
 | 🧑‍💻 **No admin rights, no system changes** | It installs for your user only. The only changes it makes outside its folder are the two shortcuts, which `uninstall.ps1` removes. No registry edits, no drivers, no firewall changes. |
 | 🖱️ **Only mouse actions you make** | It only moves the cursor, clicks, scrolls, and moves, resizes, minimizes or maximizes windows, in response to your gestures. The only keys it ever presses are the **media keys** (volume, play / pause, next / previous track) when you make the 🤟 media sign. It never types text, never reads your screen, and never opens other apps' files. The only thing it reads from other windows is the **title** of the window it acts on, to show it in the camera window's status line (e.g. "Minimized: Notepad"), and that's never stored. It also can't control programs running as administrator (Windows blocks that). |
-| 🗂️ **What it writes to disk** | `camera.txt`, just the number of the camera you last picked with **C**, so it's remembered next time. If it crashes, it writes the error details to `virtual_mouse.log`. The optional calibration recordings (below) save only **numbers**: 21 hand-joint positions per frame, no images, in a local file you control. None of these leave your PC, and none are in this repository. |
+| 🗂️ **What it writes to disk** | `camera.txt`, just the number of the camera you last picked with **C**, so it's remembered next time, and `hand.json`, two numbers from fitting the pinch to your hand. If it crashes, it writes the error details to `virtual_mouse.log`. The optional calibration recordings (below) save only **numbers**: 21 hand-joint positions per frame, no images, in a local file you control. None of these leave your PC, and none are in this repository. |
 | 🔍 **Open and readable** | The whole app is one readable Python file, [`virtual_mouse.py`](virtual_mouse.py). Libraries are pinned to tested versions in [`requirements.txt`](requirements.txt). |
 | 🛑 **Safe stop** | If the app closes for any reason while you're holding a pinch, it releases the mouse button, so the button never gets stuck. |
 
@@ -192,6 +193,7 @@ Double-click `uninstall.bat` in the app folder (or run it from Command Prompt). 
 | Problem | Fix |
 |---|---|
 | "Could not open camera" or "The camera isn't sending any picture" | Close other apps using the webcam (Teams, Zoom, Camera) and check the camera's privacy shutter or key. If you have more than one camera, press **C** in the camera window to switch |
+| Pinches are missed, or clicks happen by accident | Press **H** in the camera window to fit the pinch to your hand |
 | A gesture isn't recognised | Watch the label in the camera window: it shows what the app sees. Check the light and keep your whole hand in view. Everyone's hands are a little different: see **Advanced: tune it to your own hand** below |
 | "Virtual Mouse is already running" | Only one copy can run, because two would fight over the camera. Look for the camera window |
 | Cursor shaky or slow | Add light on your hand. The fps counter in the camera window should show about 25–30 |
