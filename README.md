@@ -22,24 +22,22 @@ Move the cursor with your open hand, pinch to click, pinch and move to drag wind
 
 **You need:** Windows 10 or 11 and a webcam. The installer gets everything else, including Python if you don't have it.
 
-**1.** Open **Command Prompt**: press `Win`, type **cmd**, press Enter.
+**1.** Press `Win`, type **cmd**, press Enter.
 
-**2.** Paste this line and press Enter:
+**2.** Paste this and press Enter:
 
 ```bat
-cd /d %USERPROFILE% && curl -L -o Virtual-mouse.zip https://github.com/johanderick562008/Virtual-mouse/archive/refs/heads/main.zip && tar -xf Virtual-mouse.zip && del Virtual-mouse.zip && cd Virtual-mouse-main && install.bat
+powershell -c "irm https://raw.githubusercontent.com/johanderick562008/Virtual-mouse/main/get.ps1 | iex"
 ```
 
 **3.** Open **Virtual Mouse** from the Start menu or the desktop icon.
 
+There is nothing to fill in. **To update later**, close Virtual Mouse and run the same line again: your camera choice and hand setup are kept.
+
 <details>
-<summary>Prefer PowerShell or git?</summary>
+<summary>Prefer to do it by hand, or with git?</summary>
 
-**PowerShell:**
-
-```powershell
-cd $HOME; Invoke-WebRequest https://github.com/johanderick562008/Virtual-mouse/archive/refs/heads/main.zip -OutFile Virtual-mouse.zip; Expand-Archive Virtual-mouse.zip -DestinationPath . -Force; Remove-Item Virtual-mouse.zip; cd Virtual-mouse-main; .\install.bat
-```
+**By hand:** click the green **Code** button at the top of this page, then **Download ZIP**. Right-click the ZIP and choose **Extract All**, then double-click `install.bat` in the new folder. When it finishes, open **Virtual Mouse** from your desktop.
 
 **git:**
 
@@ -48,13 +46,13 @@ git clone https://github.com/johanderick562008/Virtual-mouse.git && cd Virtual-m
 ```
 </details>
 
-**What the installer does** (you can read it first: [`install.bat`](install.bat) runs [`install.ps1`](install.ps1)), for your user only, with no administrator rights:
+**What the installer does** (you can read it first: [`get.ps1`](get.ps1) downloads the app to `Virtual-mouse-main` in your user folder, then [`install.bat`](install.bat) runs [`install.ps1`](install.ps1)), for your user only, with no administrator rights:
 1. **Python:** finds Python 3.9–3.12. If there is none, it installs **Python 3.12 for your user** (python.org's official package, through Windows' `winget`).
 2. **Libraries:** installs the libraries in [`requirements.txt`](requirements.txt): MediaPipe, OpenCV and pywin32.
 3. **Model:** downloads Google's MediaPipe hand-tracking model from Google's official server and **checks its SHA-256 fingerprint**. If the file doesn't match exactly, it refuses to use it.
 4. **Shortcuts:** adds **Virtual Mouse** shortcuts to your Start menu and desktop.
 
-`curl` and `tar` come with Windows 10 and 11. `install.bat` runs the PowerShell installer with `-ExecutionPolicy Bypass` for that one run only. It doesn't change your PC's settings.
+`install.bat` runs the PowerShell installer with `-ExecutionPolicy Bypass` for that one run only. It doesn't change your PC's settings.
 
 > 🍎🐧 **Mac or Linux?** Try the experimental [`mac-linux`](https://github.com/johanderick562008/Virtual-mouse/tree/mac-linux) branch.
 
@@ -193,6 +191,7 @@ Double-click `uninstall.bat` in the app folder (or run it from Command Prompt). 
 | Problem | Fix |
 |---|---|
 | "Could not open camera" or "The camera isn't sending any picture" | Close other apps using the webcam (Teams, Zoom, Camera) and check the camera's privacy shutter or key. If you have more than one camera, press **C** in the camera window to switch |
+| "Virtual Mouse isn't installed yet" or "Model file missing" | The app was opened from inside the ZIP, or `install.bat` wasn't run. Run the install line at the top of this page, then open **Virtual Mouse** from your desktop |
 | Pinches are missed, or clicks happen by accident | Press **H** in the camera window to fit the pinch to your hand |
 | A gesture isn't recognised | Watch the label in the camera window: it shows what the app sees. Check the light and keep your whole hand in view. Everyone's hands are a little different: see **Advanced: tune it to your own hand** below |
 | "Virtual Mouse is already running" | Only one copy can run, because two would fight over the camera. Look for the camera window |
@@ -235,6 +234,7 @@ Main settings:
 |---|---|
 | `virtual_mouse.py` | The app |
 | `install.bat` / `uninstall.bat` (run `install.ps1` / `uninstall.ps1`) | Install (Python if needed, libraries, model, shortcuts) / remove the shortcuts |
+| `get.ps1` | The one-line install: downloads or updates the app, then runs `install.bat` |
 | `requirements.txt` | Python libraries, pinned to tested versions |
 | `start.bat` | Run with a console window showing messages |
 | `LICENSE` | MIT License |

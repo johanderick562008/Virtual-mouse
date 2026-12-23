@@ -1565,7 +1565,22 @@ def take_over():
     return False
 
 
+def offer_install():
+    """The hand-tracking model isn't here: install.bat was never run, or this was opened inside the ZIP."""
+    installer = os.path.join(HERE, "install.bat")
+    if not os.path.exists(installer):
+        message_box("Virtual Mouse isn't installed yet.\n\nUnzip the whole download first (right-click it, "
+                    "Extract All), then double-click install.bat.", error=True)
+    elif win32api.MessageBox(0, "Virtual Mouse isn't installed yet.\n\nInstall it now? It takes a few minutes. "
+                             "Then open Virtual Mouse from your desktop.", "Virtual Mouse",
+                             win32con.MB_YESNO | win32con.MB_ICONQUESTION | win32con.MB_SETFOREGROUND) == win32con.IDYES:
+        os.startfile(installer)
+
+
 def main_app(camera):
+    if not os.path.exists(MODEL_PATH):
+        offer_install()
+        return
     try:
         ctypes.windll.shell32.SetCurrentProcessExplicitAppUserModelID(APP_ID)  # own taskbar entry
     except Exception:
