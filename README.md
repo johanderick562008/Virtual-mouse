@@ -92,7 +92,6 @@ The cursor stays exactly where you pinched until your hand clearly moves. So a s
 |---|---|
 | ✊ **Fist** (all 5 fingers closed, thumb over the fingers), hold about 0.4 s | **Minimize** the window under the cursor |
 | 🤙 **Thumb and pinky out**, other three fingers closed, hold about 0.3 s | **Maximize** the window under the cursor. Works with the palm *or* the back of your hand towards the camera |
-| ✋⬅️ / ✋➡️ **Open palm, quick swipe left / right** | **Snap** the window to the left or right half of the screen |
 | ✋⬆️ **Open palm, quick swipe up** | **Maximize** the window |
 
 ### Resizing with both hands
